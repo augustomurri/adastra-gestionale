@@ -17,6 +17,7 @@ class FatturaPaXmlBuilder
     public function __construct(
         private CompanyProvider $companyProvider,
         private TotalsCalculator $totals,
+        private Sdi\SdiTransportInterface $transport,
         private string $schemaPath,
     ) {
     }
@@ -50,7 +51,7 @@ class FatturaPaXmlBuilder
         $tx = $this->el($header, 'DatiTrasmissione');
         $id = $this->el($tx, 'IdTrasmittente');
         $this->el($id, 'IdPaese', 'IT');
-        $this->el($id, 'IdCodice', $company->taxCode ?: $company->vatNumber);
+        $this->el($id, 'IdCodice', $this->transport->transmitterTaxCode() ?? ($company->taxCode ?: $company->vatNumber));
         $this->el($tx, 'ProgressivoInvio', $this->progressive($invoice));
         $this->el($tx, 'FormatoTrasmissione', $format);
         $sdiCode = $to['sdiCode'] ?? null;

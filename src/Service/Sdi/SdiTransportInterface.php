@@ -10,6 +10,9 @@ interface SdiTransportInterface
 
     public function isConfigured(): bool;
 
+    /** Codice fiscale da indicare come trasmittente nel file; null se trasmette l'azienda stessa. */
+    public function transmitterTaxCode(): ?string;
+
     /**
      * Invia il file. Lancia SdiException se l'intermediario rifiuta la richiesta.
      *

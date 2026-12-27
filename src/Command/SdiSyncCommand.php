@@ -21,8 +21,14 @@ class SdiSyncCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $pending = $this->em->getRepository(Invoice::class)->findBy(['sdiStatus' => SdiStatus::Sent]);
-        foreach ($pending as $invoice) {
+        // Le fatture consegnate si ricontrollano per 20 giorni: una PA può ancora accettarle o rifiutarle.
+        $pending = $this->em->createQuery(
+            'SELECT i FROM '.Invoice::class.' i WHERE i.sdiId IS NOT NULL AND (i.sdiStatus = :sent OR (i.sdiStatus = :delivered AND i.sdiSentAt > :since)) ORDER BY i.sdiUpdatedAt ASC'
+        )->setParameters(['sent' => SdiStatus::Sent, 'delivered' => SdiStatus::Delivered, 'since' => new \DateTimeImmutable('-20 days')])->getResult();
+        foreach ($pending as $n => $invoice) {
+            if ($n > 0 && count($pending) > 10) {
+                sleep(6); // l'intermediario accetta poche richieste al minuto
+            }
             try {
                 if ($this->workflow->refreshSdiStatus($invoice)) {
                     $output->writeln(sprintf('Fattura %s: %s', $invoice->label(), $invoice->sdiStatus->label()));

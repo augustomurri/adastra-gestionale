@@ -1,0 +1,2 @@
+# Copia in /etc/cron.d/adastra: legge da Aruba gli esiti SDI delle fatture inviate
+*/30 * * * * adastra cd /var/www/adastra.opentag.hr && /usr/bin/php bin/console app:sdi:sync --no-interaction >/dev/null 2>&1

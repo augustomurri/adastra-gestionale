@@ -23,7 +23,22 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 
 ## Invio a SDI
 
-`src/Service/Sdi/SdiTransportInterface.php` è il canale verso un intermediario accreditato. Oggi è collegato `NullTransport`: il file XML si scarica dalla fattura, si carica sul portale «Fatture e corrispettivi» e l'esito si registra a mano. Per l'invio automatico: scrivere una classe che implementa l'interfaccia per l'intermediario scelto, collegarla in `config/services.yaml` e mettere in cron `php bin/console app:sdi:sync` per leggere gli esiti.
+L'intermediario è **Aruba Fatturazione Elettronica** (`src/Service/Sdi/ArubaTransport.php`): Aruba firma il file, lo inoltra a SDI e ne riporta gli esiti.
+
+Si attiva mettendo in `.env.local` le credenziali del pannello Aruba:
+
+```
+ARUBA_SDI_USERNAME=...
+ARUBA_SDI_PASSWORD=...
+ARUBA_SDI_DEMO=0    # 1 per l'ambiente di prova di Aruba
+```
+
+e ricostruendo la cache (`php bin/console cache:clear`). Senza credenziali l'invio automatico resta spento: il file XML si scarica dalla fattura, si carica a mano e l'esito si registra a mano.
+
+- Con Aruba attivo il file indica Aruba PEC (01879020517) come trasmittente, come richiesto dal servizio.
+- Il nome definitivo del file lo assegna Aruba ed è l'identificativo con cui si chiede lo stato.
+- `php bin/console app:sdi:sync` legge gli esiti delle fatture inviate; in produzione gira ogni 30 minuti (`deploy/cron`).
+- Per un altro intermediario basta un'altra classe che implementa `SdiTransportInterface`, collegata in `config/services.yaml`.
 
 ## Comandi
 

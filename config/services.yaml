@@ -30,5 +30,13 @@ services:
         arguments:
             $projectDir: '%kernel.project_dir%'
 
-    # Intermediario per l'invio a SDI: finché non è configurato, il file XML si scarica a mano
-    App\Service\Sdi\SdiTransportInterface: '@App\Service\Sdi\NullTransport'
+    # Intermediario per l'invio a SDI: Aruba. Senza credenziali (ARUBA_SDI_USERNAME/PASSWORD in .env.local)
+    # l'invio automatico resta spento e il file XML si scarica a mano.
+    App\Service\Sdi\ArubaTransport:
+        arguments:
+            $cache: '@cache.app'
+            $username: '%env(ARUBA_SDI_USERNAME)%'
+            $password: '%env(ARUBA_SDI_PASSWORD)%'
+            $demo: '%env(bool:ARUBA_SDI_DEMO)%'
+
+    App\Service\Sdi\SdiTransportInterface: '@App\Service\Sdi\ArubaTransport'

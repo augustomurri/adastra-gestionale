@@ -15,6 +15,11 @@ class NullTransport implements SdiTransportInterface
         return false;
     }
 
+    public function transmitterTaxCode(): ?string
+    {
+        return null;
+    }
+
     public function send(string $fileName, string $xml): string
     {
         throw new SdiException('L\'invio automatico a SDI non è ancora configurato.');
