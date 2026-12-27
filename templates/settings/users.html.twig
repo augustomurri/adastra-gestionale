@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+{% block title %}Utenti{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+<div class="card">
+    <header><h2>Chi può accedere</h2><a class="btn sm" href="{{ path('app_settings_user_new') }}">Nuovo utente</a></header>
+    <table class="list">
+        <thead><tr><th>Nome</th><th>Email</th><th>Stato</th></tr></thead>
+        <tbody>{% for u in users %}
+            <tr>
+                <td><a class="title" href="{{ path('app_settings_user_edit', {id: u.id}) }}">{{ u.name }}</a></td>
+                <td>{{ u.email }}</td>
+                <td>{% if u.active %}<span class="badge green">Attivo</span>{% else %}<span class="badge">Disattivato</span>{% endif %}</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="muted small" style="margin-top:12px">Tutti gli utenti hanno gli stessi permessi.</p>
+{% endblock %}

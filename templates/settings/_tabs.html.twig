@@ -1,0 +1,7 @@
+{% set route = app.request.attributes.get('_route') %}
+<div class="head"><h1>Impostazioni</h1></div>
+<nav class="tabs" aria-label="Impostazioni">
+    <a href="{{ path('app_settings') }}" class="{{ route == 'app_settings' ? 'on' }}">Azienda</a>
+    <a href="{{ path('app_settings_numbering') }}" class="{{ route == 'app_settings_numbering' ? 'on' }}">Numerazione</a>
+    <a href="{{ path('app_settings_users') }}" class="{{ route starts with 'app_settings_user' ? 'on' }}">Utenti</a>
+</nav>

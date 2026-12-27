@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+{% set kind = doc.creditNote ? 'nota di credito' : 'fattura' %}
+{% block title %}{{ doc.id ? kind|capitalize ~ ' ' ~ doc.label : 'Nuova fattura' }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_invoices') }}">Fatture</a>{% if doc.id %} / <a href="{{ path('app_invoice_show', {id: doc.id}) }}">{{ doc.label }}</a>{% endif %}</div>
+<div class="head"><div>
+    <h1>{{ doc.id ? 'Modifica ' ~ kind ~ (doc.number ? ' n. ' ~ doc.label : ' in bozza') : 'Nuova fattura' }}</h1>
+    {% if doc.quote %}<div class="sub">Dal preventivo n. {{ doc.quote.label }}</div>{% endif %}
+    {% if doc.relatedInvoice %}<div class="sub">Storno della fattura n. {{ doc.relatedInvoice.label }}</div>{% endif %}
+</div></div>
+{% if errors %}<div class="flash error" role="alert">{% for e in errors %}{{ e }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+<form method="post" novalidate>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="card"><div class="body fgrid">
+        {% include 'document/_customer.html.twig' %}
+        <div class="field s3"><label for="date">Data</label><input type="date" id="date" name="date" value="{{ doc.date ? doc.date|date('Y-m-d') }}" required></div>
+        <div class="field s3"><label for="dueDate">Scadenza pagamento</label><input type="date" id="dueDate" name="dueDate" value="{{ doc.dueDate ? doc.dueDate|date('Y-m-d') }}"></div>
+        <div class="field s12"><label for="subject">Oggetto</label><input type="text" id="subject" name="subject" value="{{ doc.subject }}" maxlength="200"></div>
+    </div></div>
+    <div class="card"><header><h2>Righe</h2></header><div class="body">{% include 'document/_lines.html.twig' %}</div></div>
+    <div class="card"><header><h2>Pagamento e riferimenti</h2></header><div class="body fgrid">
+        <div class="field s4"><label for="paymentMethod">Modalità di pagamento</label>
+            <select id="paymentMethod" name="paymentMethod">{% for pm in paymentMethods %}<option value="{{ pm.value }}" {{ doc.paymentMethod == pm ? 'selected' }}>{{ pm.label }}</option>{% endfor %}</select>
+        </div>
+        <div class="field s4"><label for="orderNumber">Ordine / contratto n.</label><input type="text" id="orderNumber" name="orderNumber" value="{{ doc.orderNumber }}" maxlength="20"></div>
+        <div class="field s4"><label for="orderDate">Data ordine</label><input type="date" id="orderDate" name="orderDate" value="{{ doc.orderDate ? doc.orderDate|date('Y-m-d') }}"></div>
+        <div class="field s4"><label for="cig">CIG</label><input type="text" id="cig" name="cig" value="{{ doc.cig }}" maxlength="15"><div class="help">Per gli appalti pubblici.</div></div>
+        <div class="field s4"><label for="cup">CUP</label><input type="text" id="cup" name="cup" value="{{ doc.cup }}" maxlength="15"></div>
+        <div class="field check s4" style="align-self:center"><label><input type="checkbox" id="splitPayment" name="splitPayment" value="1" {{ doc.splitPayment ? 'checked' }}> Scissione dei pagamenti</label><div class="help">L'IVA la versa il cliente (enti pubblici e controllate).</div></div>
+        <div class="field s12"><label for="notes">Note in fattura</label><textarea id="notes" name="notes" rows="3">{{ doc.notes }}</textarea></div>
+    </div></div>
+    <div class="form-foot">
+        <a class="btn" href="{{ doc.id ? path('app_invoice_show', {id: doc.id}) : path('app_invoices') }}">Annulla</a>
+        <button class="btn primary" type="submit">{{ doc.number ? 'Salva correzioni' : 'Salva bozza' }}</button>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/document.js') }}?v=3"></script>{% endblock %}

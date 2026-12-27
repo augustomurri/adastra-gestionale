@@ -1,0 +1,10 @@
+<div class="field s6">
+    <label for="customer">Cliente</label>
+    <select id="customer" name="customer" required>
+        <option value="">Scegli…</option>
+        {% for c in customers %}
+            <option value="{{ c.id }}" data-split="{{ c.splitPayment ? 1 : 0 }}" data-days="{{ c.paymentDays ?? company.defaultPaymentDays }}" {{ doc.customer and doc.customer.id == c.id ? 'selected' }}>{{ c.name }}{% if c.city %} · {{ c.city }}{% endif %}</option>
+        {% endfor %}
+    </select>
+    <div class="help">Non c'è? <a href="{{ path('app_customer_new') }}" target="_blank" rel="noopener">Crea il cliente</a> e ricarica la pagina.</div>
+</div>

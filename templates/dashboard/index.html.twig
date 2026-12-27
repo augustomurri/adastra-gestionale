@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Riepilogo{% endblock %}
+{% block body %}
+<div class="head">
+    <div><h1>Riepilogo</h1><div class="sub">Situazione al {{ today|dmy }}</div></div>
+    <div class="actions">
+        <a class="btn" href="{{ path('app_quote_new') }}">Nuovo preventivo</a>
+        <a class="btn primary" href="{{ path('app_invoice_new') }}">Nuova fattura</a>
+    </div>
+</div>
+
+<div class="grid c4">
+    <div class="card stat"><div class="label">Fatturato {{ year }}</div><div class="value">{{ revenue|money(0) }}</div><div class="note">imponibile, al netto delle note di credito</div></div>
+    <div class="card stat"><div class="label">Da incassare</div><div class="value">{{ due|money(0) }}</div><div class="note">{{ unpaid|length }} {{ unpaid|length == 1 ? 'fattura' : 'fatture' }}</div></div>
+    <div class="card stat"><div class="label">Scaduto</div><div class="value">{{ overdue|money(0) }}</div><div class="note {{ overdue > 0 ? 'red' }}">{{ overdue > 0 ? 'da sollecitare' : 'niente di scaduto' }}</div></div>
+    <div class="card stat"><div class="label">Preventivi aperti</div><div class="value">{{ openQuotesTotal|money(0) }}</div><div class="note">{{ openQuotes|length }} in attesa di risposta</div></div>
+</div>
+
+<div class="grid c3-1">
+    <div>
+        <section class="card">
+            <header><h2>Fatture da incassare</h2><a class="small" href="{{ path('app_invoices', {filtro: 'da-incassare'}) }}">Vedi tutte</a></header>
+            {% if unpaid %}
+            <div class="table-scroll"><table class="list">
+                <thead><tr><th>N.</th><th>Cliente</th><th>Scadenza</th><th class="num">Importo</th></tr></thead>
+                <tbody>
+                {% for i in unpaid|slice(0, 8) %}
+                    <tr>
+                        <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: i.id}) }}">{{ i.label }}</a></td>
+                        <td>{{ i.customer.name }}</td>
+                        <td class="nowrap">{{ i.dueDate|dmy }} {% if i.overdue %}<span class="badge red">Scaduta</span>{% endif %}</td>
+                        <td class="num">{{ i.amountDue|money }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<div class="empty">Nessuna fattura in attesa di incasso.</div>{% endif %}
+        </section>
+
+        <section class="card">
+            <header><h2>Fatturato {{ year }} per mese</h2></header>
+            <div class="body">
+                {% set peak = max(months) > 0 ? max(months) : 1 %}
+                <div class="bars" role="img" aria-label="Fatturato mensile {{ year }}">
+                    {% for n, v in months %}
+                        <div class="bar {{ v <= 0 ? 'zero' }}" title="{{ v|money(0) }}"><i style="height: {{ v > 0 ? (v / peak * 100)|round(1) : 0 }}%"></i></div>
+                    {% endfor %}
+                </div>
+                <div class="bar-labels">{% for l in ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'] %}<span>{{ l }}</span>{% endfor %}</div>
+            </div>
+        </section>
+    </div>
+
+    <div>
+        {% if drafts or sdiAttention %}
+        <section class="card">
+            <header><h2>Da fare</h2></header>
+            <div class="body">
+                <ul class="steps">
+                    {% if drafts %}<li><span class="dot"></span><div><a href="{{ path('app_invoices', {filtro: 'bozze'}) }}">{{ drafts }} {{ drafts == 1 ? 'fattura in bozza' : 'fatture in bozza' }}</a> da emettere</div></li>{% endif %}
+                    {% for i in sdiAttention %}
+                        <li class="{{ i.sdiStatus.value != 'non_inviata' ? 'warn' }}"><span class="dot"></span><div><a href="{{ path('app_invoice_show', {id: i.id}) }}">Fattura {{ i.label }}</a> · {{ i.sdiStatus.label|lower }}<br><span class="muted small">{{ i.customer.name }}</span></div></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="card">
+            <header><h2>Preventivi aperti</h2><a class="small" href="{{ path('app_quotes') }}">Vedi tutti</a></header>
+            {% if openQuotes %}
+            <div class="body">
+                <ul class="steps">
+                {% for q in openQuotes|slice(0, 7) %}
+                    <li><div style="flex:1;min-width:0"><a href="{{ path('app_quote_show', {id: q.id}) }}">{{ q.label }}</a> · {{ q.customer.name }}<br><span class="muted small">{{ q.netTotal|money }} · {{ m.quote_status(q) }}</span></div></li>
+                {% endfor %}
+                </ul>
+            </div>
+            {% else %}<div class="empty">Nessun preventivo in attesa.</div>{% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

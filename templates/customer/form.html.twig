@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ customer.id ? customer.name : 'Nuovo cliente' }}{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_customers') }}">Clienti</a>{% if customer.id %} / <a href="{{ path('app_customer_show', {id: customer.id}) }}">{{ customer.name }}</a>{% endif %}</div>
+<div class="head"><h1>{{ customer.id ? 'Modifica cliente' : 'Nuovo cliente' }}</h1></div>
+{{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+<div class="card"><header><h2>Anagrafica</h2></header><div class="body fgrid">
+    {{ form_row(form.name, {row_attr: {class: 's8'}}) }}
+    {{ form_row(form.type, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.vatNumber, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.taxCode, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.country, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.address, {row_attr: {class: 's12'}}) }}
+    {{ form_row(form.postalCode, {row_attr: {class: 's3'}}) }}
+    {{ form_row(form.city, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.province, {row_attr: {class: 's3'}}) }}
+</div></div>
+<div class="card"><header><h2>Fatturazione elettronica e pagamenti</h2></header><div class="body fgrid">
+    {{ form_row(form.sdiCode, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.pec, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.paymentDays, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.splitPayment, {row_attr: {class: 's12'}}) }}
+</div></div>
+<div class="card"><header><h2>Contatti</h2></header><div class="body fgrid">
+    {{ form_row(form.contactName, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.email, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.phone, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.notes, {row_attr: {class: 's12'}}) }}
+</div></div>
+<div class="form-foot">
+    <a class="btn" href="{{ customer.id ? path('app_customer_show', {id: customer.id}) : path('app_customers') }}">Annulla</a>
+    <button class="btn primary" type="submit">Salva cliente</button>
+</div>
+{{ form_end(form) }}
+{% endblock %}

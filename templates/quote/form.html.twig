@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ doc.id ? 'Preventivo ' ~ doc.label : 'Nuovo preventivo' }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_quotes') }}">Preventivi</a>{% if doc.id %} / <a href="{{ path('app_quote_show', {id: doc.id}) }}">{{ doc.label }}</a>{% endif %}</div>
+<div class="head"><h1>{{ doc.id ? 'Modifica preventivo n. ' ~ doc.label : 'Nuovo preventivo' }}</h1></div>
+{% if errors %}<div class="flash error" role="alert">{% for e in errors %}{{ e }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+<form method="post" novalidate>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="card"><div class="body fgrid">
+        {% include 'document/_customer.html.twig' %}
+        <div class="field s3"><label for="date">Data</label><input type="date" id="date" name="date" value="{{ doc.date ? doc.date|date('Y-m-d') }}" required></div>
+        <div class="field s3"><label for="validUntil">Valido fino al</label><input type="date" id="validUntil" name="validUntil" value="{{ doc.validUntil ? doc.validUntil|date('Y-m-d') }}"></div>
+        <div class="field s12"><label for="subject">Oggetto</label><input type="text" id="subject" name="subject" value="{{ doc.subject }}" maxlength="200" placeholder="Es. Rilievo topografico area di cantiere"></div>
+    </div></div>
+    <div class="card"><header><h2>Righe</h2></header><div class="body">{% include 'document/_lines.html.twig' %}</div></div>
+    <div class="card"><div class="body fgrid">
+        <div class="field s6"><label for="notes">Note per il cliente</label><textarea id="notes" name="notes" rows="6">{{ doc.notes }}</textarea><div class="help">Stampate sotto l'oggetto.</div></div>
+        <div class="field s6"><label for="terms">Condizioni</label><textarea id="terms" name="terms" rows="6">{{ doc.terms }}</textarea><div class="help">Pagamento, tempi, esclusioni: stampate in fondo al preventivo.</div></div>
+    </div></div>
+    <div class="form-foot">
+        <a class="btn" href="{{ doc.id ? path('app_quote_show', {id: doc.id}) : path('app_quotes') }}">Annulla</a>
+        <button class="btn primary" type="submit">Salva preventivo</button>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('js/document.js') }}?v=3"></script>{% endblock %}

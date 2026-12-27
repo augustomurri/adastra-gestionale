@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+{% block title %}Impostazioni{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+{{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+<div class="card"><header><h2>Dati fiscali</h2></header><div class="body fgrid">
+    {{ form_row(form.name, {row_attr: {class: 's12'}}) }}
+    {{ form_row(form.vatNumber, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.taxCode, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.taxRegime, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.address, {row_attr: {class: 's12'}}) }}
+    {{ form_row(form.postalCode, {row_attr: {class: 's3'}}) }}
+    {{ form_row(form.city, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.province, {row_attr: {class: 's3'}}) }}
+    {{ form_row(form.operationalAddress, {row_attr: {class: 's12'}}) }}
+    {{ form_row(form.reaOffice, {row_attr: {class: 's3'}}) }}
+    {{ form_row(form.reaNumber, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.shareCapital, {row_attr: {class: 's5'}}) }}
+    {{ form_row(form.singleShareholder, {row_attr: {class: 's12'}}) }}
+</div></div>
+<div class="card"><header><h2>Contatti e banca</h2></header><div class="body fgrid">
+    {{ form_row(form.email, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.pec, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.phone, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.website, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.iban, {row_attr: {class: 's6'}}) }}
+    {{ form_row(form.bankName, {row_attr: {class: 's6'}}) }}
+</div></div>
+<div class="card"><header><h2>Valori predefiniti dei documenti</h2></header><div class="body fgrid">
+    {{ form_row(form.defaultVatRate, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.defaultPaymentMethod, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.defaultPaymentDays, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.quoteValidityDays, {row_attr: {class: 's4'}}) }}
+    {{ form_row(form.quoteTerms, {row_attr: {class: 's12'}}) }}
+    {{ form_row(form.invoiceNotes, {row_attr: {class: 's12'}}) }}
+</div></div>
+<div class="card"><header><h2>Invio a SDI</h2></header><div class="body">
+    {% if sdiConfigured %}<p style="margin:0">Le fatture vengono inviate al Sistema di Interscambio tramite <strong>{{ sdiProvider }}</strong>.</p>
+    {% else %}<p style="margin:0">Nessun intermediario configurato: per ora il file XML di ogni fattura si scarica e si carica a mano sul portale «Fatture e corrispettivi».</p>{% endif %}
+</div></div>
+<div class="form-foot"><button class="btn primary" type="submit">Salva impostazioni</button></div>
+{{ form_end(form) }}
+{% endblock %}

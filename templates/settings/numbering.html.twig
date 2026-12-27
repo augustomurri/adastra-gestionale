@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+{% block title %}Numerazione{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+<form method="post" class="card">
+    <header><h2>Prossimi numeri del {{ year }}</h2></header>
+    <div class="body">
+        <p class="muted">La numerazione riparte da 1 ogni anno. Cambia questi valori solo se quest'anno hai già emesso documenti con un altro programma.</p>
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        <div class="fgrid">
+            <div class="field s4"><label for="next_fattura">Prossima fattura</label><input type="number" min="1" id="next_fattura" name="next_fattura" value="{{ counters.fattura.last + 1 }}"></div>
+            <div class="field s4"><label for="next_preventivo">Prossimo preventivo</label><input type="number" min="1" id="next_preventivo" name="next_preventivo" value="{{ counters.preventivo.last + 1 }}"></div>
+        </div>
+        <div class="form-foot"><button class="btn primary" type="submit">Salva numerazione</button></div>
+    </div>
+</form>
+{% endblock %}

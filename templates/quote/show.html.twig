@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Preventivo {{ quote.label }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_quotes') }}">Preventivi</a></div>
+<div class="head">
+    <div>
+        <h1>Preventivo n. {{ quote.label }} {{ m.quote_status(quote) }}</h1>
+        <div class="sub"><a href="{{ path('app_customer_show', {id: quote.customer.id}) }}">{{ quote.customer.name }}</a> · {{ quote.date|dmy }}{% if quote.validUntil %} · valido fino al {{ quote.validUntil|dmy }}{% endif %}</div>
+    </div>
+    <div class="actions">
+        <a class="btn" href="{{ path('app_quote_edit', {id: quote.id}) }}">Modifica</a>
+        <a class="btn" href="{{ path('app_quote_pdf', {id: quote.id}) }}" target="_blank" rel="noopener">PDF</a>
+        <a class="btn primary" href="{{ path('app_invoice_new', {preventivo: quote.id}) }}">Crea fattura</a>
+    </div>
+</div>
+<div class="grid c3-1">
+    <div>
+        <section class="card">
+            <header><h2>{{ quote.subject ?: 'Righe' }}</h2></header>
+            {% include 'document/_lines_table.html.twig' with {doc: quote} %}
+        </section>
+        {% if quote.notes or quote.terms %}
+        <section class="card"><div class="body">
+            {% if quote.notes %}<div class="label">Note</div><p class="pre">{{ quote.notes }}</p>{% endif %}
+            {% if quote.terms %}<div class="label">Condizioni</div><p class="pre" style="margin:0">{{ quote.terms }}</p>{% endif %}
+        </div></section>
+        {% endif %}
+    </div>
+    <aside>
+        <section class="card"><header><h2>Stato</h2></header><div class="body">
+            <p class="muted small">Segna la risposta del cliente.</p>
+            <div class="actions">
+                {% for s in enum_cases('App\\Enum\\QuoteStatus') %}
+                    {% if s != quote.status %}{{ m.post(path('app_quote_status', {id: quote.id}), s.label, 'btn sm', {status: s.value}) }}{% endif %}
+                {% endfor %}
+            </div>
+        </div></section>
+        {% if quote.invoices|length %}
+        <section class="card"><header><h2>Fatture collegate</h2></header><div class="body">
+            <ul class="steps">{% for i in quote.invoices %}<li><div><a href="{{ path('app_invoice_show', {id: i.id}) }}">{{ i.number ? 'Fattura n. ' ~ i.label : 'Fattura in bozza' }}</a><br><span class="muted small">{{ i.date|dmy }} · {{ i.grossTotal|money }}</span></div></li>{% endfor %}</ul>
+        </div></section>
+        {% endif %}
+        <div class="actions" style="margin-top:14px">
+            {{ m.post(path('app_quote_duplicate', {id: quote.id}), 'Duplica', 'btn sm') }}
+            {% if quote.invoices|length == 0 %}{{ m.post(path('app_quote_delete', {id: quote.id}), 'Elimina', 'btn danger sm', {}, 'Eliminare il preventivo n. ' ~ quote.label ~ '?') }}{% endif %}
+        </div>
+    </aside>
+</div>
+{% endblock %}

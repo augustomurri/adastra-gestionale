@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<style>
+    @page { margin: 16mm 15mm 22mm; }
+    body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; line-height: 1.4; color: #262624; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { vertical-align: top; }
+    .muted { color: #6f6e69; }
+    .small { font-size: 7.6pt; }
+    .num { text-align: right; white-space: nowrap; }
+    .head td { padding-bottom: 7mm; }
+    .company { text-align: right; font-size: 7.8pt; line-height: 1.45; color: #4a4946; }
+    .company strong { font-size: 9.5pt; color: #1e1e1c; }
+    .title { font-size: 17pt; font-weight: bold; color: #1e1e1c; }
+    .rule { border-top: 1.4pt solid #d11919; margin: 0 0 5mm; }
+    .meta td { padding: 0 0 5mm; }
+    .label { font-size: 7pt; text-transform: uppercase; letter-spacing: .5pt; color: #6f6e69; margin-bottom: 1mm; }
+    .party { font-size: 10pt; }
+    .party strong { font-size: 11pt; color: #1e1e1c; }
+    .subject { font-size: 10.5pt; font-weight: bold; color: #1e1e1c; margin: 0 0 3mm; }
+    .lines th { font-size: 7pt; text-transform: uppercase; letter-spacing: .4pt; color: #6f6e69; text-align: left; padding: 2mm 1.5mm; border-bottom: .8pt solid #1e1e1c; }
+    .lines th.num { text-align: right; }
+    .lines td { padding: 2.2mm 1.5mm; border-bottom: .4pt solid #d8d6d0; }
+    .lines tr { page-break-inside: avoid; }
+    .totals { width: 78mm; margin-left: auto; margin-top: 4mm; page-break-inside: avoid; }
+    .totals td { padding: 1.2mm 1.5mm; }
+    .totals .grand td { font-size: 12pt; font-weight: bold; color: #1e1e1c; border-top: 1.2pt solid #1e1e1c; padding-top: 2.5mm; }
+    .box { margin-top: 7mm; page-break-inside: avoid; }
+    .box p { margin: 0 0 1.5mm; }
+    .pre { white-space: pre-line; }
+    .draft { position: fixed; top: 105mm; left: 0; right: 0; text-align: center; font-size: 80pt; font-weight: bold; color: #f1dedd; z-index: -1; }
+    .sign td { padding-top: 14mm; }
+    .sign .line { border-top: .5pt solid #6f6e69; padding-top: 1.5mm; font-size: 7.6pt; color: #6f6e69; }
+    .footer { position: fixed; bottom: -16mm; left: 0; right: 30mm; font-size: 6.8pt; line-height: 1.5; color: #7d7c77; }
+</style>
+</head>
+<body>
+<div class="footer">{{ company.name }} · {{ company.fullAddress }}<br>P.IVA e C.F. {{ company.vatNumber }}{% if company.reaNumber %} · REA {{ company.reaOffice }}-{{ company.reaNumber }}{% endif %}{% if company.shareCapital %} · Cap. soc. {{ company.shareCapital|money }}{% endif %}</div>
+{% block watermark %}{% endblock %}
+<table class="head"><tr>
+    <td style="width:55%"><img src="{{ logo }}" style="width:52mm" alt=""></td>
+    <td class="company">
+        <strong>{{ company.name }}</strong><br>
+        {{ company.address }}<br>{{ company.postalCode }} {{ company.city }} ({{ company.province }})<br>
+        {% if company.phone %}Tel. {{ company.phone }}<br>{% endif %}
+        {% if company.email %}{{ company.email }}{% endif %}{% if company.website %} · {{ company.website }}{% endif %}
+    </td>
+</tr></table>
+<div class="rule"></div>
+<table class="meta"><tr>
+    <td style="width:52%">
+        <div class="title">{% block doc_title %}{% endblock %}</div>
+        <div style="margin-top:2mm">{% block doc_meta %}{% endblock %}</div>
+    </td>
+    <td>
+        <div class="label">Spettabile</div>
+        <div class="party">
+            <strong>{{ to.name }}</strong><br>
+            {% if to.address %}{{ to.address }}<br>{{ to.postalCode }} {{ to.city }}{% if to.province %} ({{ to.province }}){% endif %}<br>{% endif %}
+            <span class="small">{% if to.vatNumber %}P.IVA {{ to.country != 'IT' ? to.country }}{{ to.vatNumber }}{% endif %}{% if to.taxCode and to.taxCode != to.vatNumber %}{{ to.vatNumber ? ' · ' }}C.F. {{ to.taxCode }}{% endif %}{% block party_extra %}{% endblock %}</span>
+        </div>
+    </td>
+</tr></table>
+
+{% if doc.subject %}<div class="subject">{{ doc.subject }}</div>{% endif %}
+{% block intro %}{% endblock %}
+
+<table class="lines">
+    <thead><tr><th>Descrizione</th><th class="num" style="width:20mm">Q.tà</th><th class="num" style="width:24mm">Prezzo</th><th class="num" style="width:14mm">Sconto</th><th class="num" style="width:12mm">IVA</th><th class="num" style="width:25mm">Importo</th></tr></thead>
+    <tbody>
+    {% for l in doc.lines %}
+        <tr>
+            <td class="pre">{{ l.description }}</td>
+            <td class="num">{{ l.quantity|qty }}{% if l.unit %} {{ l.unit }}{% endif %}</td>
+            <td class="num">{{ l.unitPrice|price }}</td>
+            <td class="num">{{ l.discount > 0 ? l.discount|qty ~ '%' }}</td>
+            <td class="num">{{ l.nature ? l.nature.value : l.vatRate|qty ~ '%' }}</td>
+            <td class="num">{{ l.net|money }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<table class="totals">
+    <tr><td>Imponibile</td><td class="num">{{ totals.net|money }}</td></tr>
+    {% for row in totals.summary %}
+        <tr><td class="{{ row.nature ? 'small' }}">{{ row.nature ? row.nature.value ~ ' ' ~ row.nature.legalReference : 'IVA ' ~ row.rate|qty ~ '%' }}</td><td class="num">{{ row.vat|money }}</td></tr>
+    {% endfor %}
+    <tr class="grand"><td>Totale</td><td class="num">{{ totals.gross|money }}</td></tr>
+    {% block totals_extra %}{% endblock %}
+</table>
+
+{% block after %}{% endblock %}
+</body>
+</html>

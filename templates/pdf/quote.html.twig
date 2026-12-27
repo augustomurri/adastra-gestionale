@@ -1,0 +1,12 @@
+{% extends 'pdf/_base.html.twig' %}
+{% set to = doc.customer.snapshot %}
+{% block doc_title %}Preventivo n. {{ doc.label }}{% endblock %}
+{% block doc_meta %}Data: {{ doc.date|dmy }}{% if doc.validUntil %}<br>Valido fino al: {{ doc.validUntil|dmy }}{% endif %}{% endblock %}
+{% block intro %}{% if doc.notes %}<p class="pre" style="margin:0 0 4mm">{{ doc.notes }}</p>{% endif %}{% endblock %}
+{% block after %}
+{% if doc.terms %}<div class="box"><div class="label">Condizioni</div><div class="pre">{{ doc.terms }}</div></div>{% endif %}
+<table class="sign"><tr>
+    <td style="width:50%"></td>
+    <td><div class="line">Per accettazione: data, timbro e firma del cliente</div></td>
+</tr></table>
+{% endblock %}

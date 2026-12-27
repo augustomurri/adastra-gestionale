@@ -1,0 +1,26 @@
+<div class="table-scroll"><table class="list">
+    <thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">Sconto</th><th class="num">IVA</th><th class="num">Importo</th></tr></thead>
+    <tbody>
+    {% for l in doc.lines %}
+        <tr>
+            <td class="pre">{{ l.description }}</td>
+            <td class="num">{{ l.quantity|qty }}{% if l.unit %} {{ l.unit }}{% endif %}</td>
+            <td class="num">{{ l.unitPrice|price }}</td>
+            <td class="num">{{ l.discount > 0 ? l.discount|qty ~ '%' : '' }}</td>
+            <td class="num">{{ l.nature ? l.nature.value : l.vatRate|qty ~ '%' }}</td>
+            <td class="num">{{ l.net|money }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+<div class="body">
+    <div class="totals">
+        <div><span>Imponibile</span><span>{{ totals.net|money }}</span></div>
+        {% for row in totals.summary %}
+            <div class="muted small"><span>{{ row.nature ? row.nature.label : 'IVA ' ~ row.rate|qty ~ '% su ' ~ row.taxable|money }}</span><span>{{ row.vat|money }}</span></div>
+        {% endfor %}
+        <div class="grand"><span>Totale</span><span>{{ totals.gross|money }}</span></div>
+        {% if totals.due != totals.gross %}<div class="small"><span>Da pagare (scissione dei pagamenti)</span><span>{{ totals.due|money }}</span></div>{% endif %}
+        {% if totals.stampDuty %}<div class="muted small"><span>Imposta di bollo virtuale</span><span>2,00 €</span></div>{% endif %}
+    </div>
+</div>

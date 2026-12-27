@@ -1,0 +1,32 @@
+{% macro quote_status(q) %}
+    {%- set cls = {bozza: '', inviato: 'blue', accettato: 'green', rifiutato: 'red'} -%}
+    <span class="badge {{ cls[q.status.value] }}">{{ q.status.label }}</span>
+    {%- if q.expired %} <span class="badge amber">Scaduto</span>{% endif -%}
+{% endmacro %}
+
+{% macro invoice_status(i) %}
+    {%- if i.draft -%}
+        <span class="badge">Bozza</span>
+    {%- elseif i.creditNote -%}
+        <span class="badge">Emessa</span>
+    {%- elseif i.paid -%}
+        <span class="badge green">Incassata</span>
+    {%- elseif i.overdue -%}
+        <span class="badge red">Scaduta</span>
+    {%- else -%}
+        <span class="badge amber">Da incassare</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro sdi_status(i) %}
+    {%- set cls = {non_inviata: '', inviata: 'blue', consegnata: 'green', accettata: 'green', mancata_consegna: 'amber', scartata: 'red', rifiutata: 'red', errore: 'red'} -%}
+    {%- if not i.draft -%}<span class="badge {{ cls[i.sdiStatus.value] }}">{{ i.sdiStatus.label }}</span>{%- endif -%}
+{% endmacro %}
+
+{% macro post(url, label, class = 'btn', fields = {}, confirm = null) %}
+    <form method="post" action="{{ url }}"{% if confirm %} onsubmit="return confirm('{{ confirm|e('js') }}')"{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        {% for k, v in fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <button type="submit" class="{{ class }}">{{ label }}</button>
+    </form>
+{% endmacro %}

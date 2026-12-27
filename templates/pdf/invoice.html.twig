@@ -1,0 +1,35 @@
+{% extends 'pdf/_base.html.twig' %}
+{% set to = doc.billTo %}
+{% block watermark %}{% if doc.draft %}<div class="draft">BOZZA</div>{% endif %}{% endblock %}
+{% block doc_title %}{{ doc.type.label }} {{ doc.number ? 'n. ' ~ doc.label }}{% endblock %}
+{% block doc_meta %}
+    Data: {{ doc.date|dmy }}
+    {% if doc.relatedInvoice %}<br>A storno della fattura n. {{ doc.relatedInvoice.label }} del {{ doc.relatedInvoice.date|dmy }}{% endif %}
+    {% if doc.orderNumber %}<br>Ordine n. {{ doc.orderNumber }}{% if doc.orderDate %} del {{ doc.orderDate|dmy }}{% endif %}{% endif %}
+    {% if doc.cig %}<br>CIG: {{ doc.cig }}{% endif %}{% if doc.cup %}<br>CUP: {{ doc.cup }}{% endif %}
+{% endblock %}
+{% block party_extra %}{% if to.sdiCode %}<br>Codice destinatario {{ to.sdiCode }}{% elseif to.pec %}<br>PEC {{ to.pec }}{% endif %}{% endblock %}
+{% block totals_extra %}
+    {% if doc.splitPayment %}
+        <tr><td>IVA versata dal cliente</td><td class="num">−{{ totals.vat|money }}</td></tr>
+        <tr><td><strong>Netto da pagare</strong></td><td class="num"><strong>{{ totals.due|money }}</strong></td></tr>
+    {% endif %}
+{% endblock %}
+{% block after %}
+{% if not doc.creditNote %}
+<div class="box">
+    <div class="label">Pagamento</div>
+    <p>{{ doc.paymentMethod.label }}{% if doc.dueDate %} entro il <strong>{{ doc.dueDate|dmy }}</strong>{% endif %} · importo {{ totals.due|money }}</p>
+    {% if doc.paymentMethod.value == 'MP05' and company.iban %}<p>IBAN <strong>{{ company.iban }}</strong>{% if company.bankName %} · {{ company.bankName }}{% endif %}</p>{% endif %}
+</div>
+{% endif %}
+{% if doc.notes or doc.splitPayment or totals.stampDuty %}
+<div class="box">
+    <div class="label">Note</div>
+    {% if doc.notes %}<p class="pre">{{ doc.notes }}</p>{% endif %}
+    {% if doc.splitPayment %}<p>Operazione soggetta a scissione dei pagamenti, art. 17-ter DPR 633/72.</p>{% endif %}
+    {% if totals.stampDuty %}<p>Imposta di bollo da 2,00 € assolta in modo virtuale ai sensi del DM 17/06/2014.</p>{% endif %}
+</div>
+{% endif %}
+<p class="small muted" style="margin-top:8mm">Copia di cortesia senza valore fiscale. L'originale è la fattura elettronica trasmessa al Sistema di Interscambio (art. 21 DPR 633/72).</p>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_customers') }}">Clienti</a></div>
+<div class="head">
+    <div><h1>{{ customer.name }}</h1><div class="sub">{{ customer.type.label }}</div></div>
+    <div class="actions">
+        <a class="btn" href="{{ path('app_customer_edit', {id: customer.id}) }}">Modifica</a>
+        <a class="btn" href="{{ path('app_quote_new', {cliente: customer.id}) }}">Nuovo preventivo</a>
+        <a class="btn primary" href="{{ path('app_invoice_new', {cliente: customer.id}) }}">Nuova fattura</a>
+    </div>
+</div>
+{% set missing = customer.invoicingProblems %}
+{% if missing %}<div class="notice">Per emettere fatture a questo cliente manca: {{ missing|join(', ') }}. <a href="{{ path('app_customer_edit', {id: customer.id}) }}">Completa l'anagrafica</a></div>{% endif %}
+<div class="grid c3-1">
+    <div>
+        <section class="card">
+            <header><h2>Fatture</h2></header>
+            {% if invoices %}
+            <div class="table-scroll"><table class="list">
+                <thead><tr><th>N.</th><th>Data</th><th>Oggetto</th><th>Stato</th><th class="num">Totale</th></tr></thead>
+                <tbody>{% for i in invoices %}
+                    <tr>
+                        <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: i.id}) }}">{{ i.label }}</a></td>
+                        <td class="nowrap">{{ i.date|dmy }}</td>
+                        <td>{{ i.creditNote ? 'Nota di credito · ' }}{{ i.subject }}</td>
+                        <td>{{ m.invoice_status(i) }}</td>
+                        <td class="num">{{ i.grossTotal|money }}</td>
+                    </tr>{% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<div class="empty">Nessuna fattura.</div>{% endif %}
+        </section>
+        <section class="card">
+            <header><h2>Preventivi</h2></header>
+            {% if quotes %}
+            <div class="table-scroll"><table class="list">
+                <thead><tr><th>N.</th><th>Data</th><th>Oggetto</th><th>Stato</th><th class="num">Imponibile</th></tr></thead>
+                <tbody>{% for q in quotes %}
+                    <tr>
+                        <td class="nowrap"><a class="title" href="{{ path('app_quote_show', {id: q.id}) }}">{{ q.label }}</a></td>
+                        <td class="nowrap">{{ q.date|dmy }}</td>
+                        <td>{{ q.subject }}</td>
+                        <td>{{ m.quote_status(q) }}</td>
+                        <td class="num">{{ q.netTotal|money }}</td>
+                    </tr>{% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<div class="empty">Nessun preventivo.</div>{% endif %}
+        </section>
+    </div>
+    <aside>
+        <section class="card"><header><h2>Dati</h2></header><div class="body">
+            <dl class="kv">
+                <dt>Partita IVA</dt><dd>{{ customer.vatNumber ?? '—' }}</dd>
+                <dt>Codice fiscale</dt><dd>{{ customer.taxCode ?? '—' }}</dd>
+                <dt>Indirizzo</dt><dd>{{ customer.address ?? '—' }}{% if customer.city %}<br>{{ customer.postalCode }} {{ customer.city }}{% if customer.province %} ({{ customer.province }}){% endif %}{% endif %}{% if customer.country != 'IT' %}<br>{{ customer.country|country_name('it') }}{% endif %}</dd>
+                <dt>Codice SDI</dt><dd>{{ customer.sdiCode ?? '—' }}</dd>
+                <dt>PEC</dt><dd>{{ customer.pec ?? '—' }}</dd>
+                <dt>Pagamento</dt><dd>{{ customer.paymentDays is not null ? customer.paymentDays ~ ' giorni' : 'predefinito' }}{% if customer.splitPayment %}<br>Scissione dei pagamenti{% endif %}</dd>
+                {% if customer.contactName %}<dt>Referente</dt><dd>{{ customer.contactName }}</dd>{% endif %}
+                {% if customer.email %}<dt>Email</dt><dd><a href="mailto:{{ customer.email }}">{{ customer.email }}</a></dd>{% endif %}
+                {% if customer.phone %}<dt>Telefono</dt><dd>{{ customer.phone }}</dd>{% endif %}
+            </dl>
+            {% if customer.notes %}<p class="pre small muted" style="margin:14px 0 0">{{ customer.notes }}</p>{% endif %}
+        </div></section>
+        {% if not invoices and not quotes %}
+        <div class="actions" style="margin-top:14px">{{ m.post(path('app_customer_delete', {id: customer.id}), 'Elimina cliente', 'btn danger sm', {}, 'Eliminare questo cliente?') }}</div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

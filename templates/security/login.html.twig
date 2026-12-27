@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% block title %}Accedi{% endblock %}
+{% block layout %}
+<main class="login">
+    <form method="post" class="card box">
+        <img src="{{ asset('img/logo.svg') }}" alt="Adastra" width="170" height="51">
+        <h1>Preventivi e fatture</h1>
+        {% if error %}<div class="flash error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
+        <div class="field">
+            <label for="username">Email</label>
+            <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="_password" autocomplete="current-password" required>
+        </div>
+        <div class="field check"><label><input type="checkbox" name="_remember_me"> Resta collegato</label></div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button class="btn primary" type="submit">Accedi</button>
+    </form>
+</main>
+{% endblock %}

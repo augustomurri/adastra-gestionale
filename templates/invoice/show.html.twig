@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% set kind = invoice.type.label %}
+{% block title %}{{ kind }} {{ invoice.label }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_invoices') }}">Fatture</a></div>
+<div class="head">
+    <div>
+        <h1>{{ kind }} {{ invoice.number ? 'n. ' ~ invoice.label : 'in bozza' }} {{ m.invoice_status(invoice) }} {{ m.sdi_status(invoice) }}</h1>
+        <div class="sub"><a href="{{ path('app_customer_show', {id: invoice.customer.id}) }}">{{ invoice.billTo.name }}</a> · {{ invoice.date|dmy }}{% if invoice.dueDate and not invoice.creditNote %} · scadenza {{ invoice.dueDate|dmy }}{% endif %}</div>
+    </div>
+    <div class="actions">
+        {% if invoice.editable %}<a class="btn" href="{{ path('app_invoice_edit', {id: invoice.id}) }}">Modifica</a>{% endif %}
+        <a class="btn" href="{{ path('app_invoice_pdf', {id: invoice.id}) }}" target="_blank" rel="noopener">PDF{{ invoice.draft ? ' di prova' }}</a>
+        {% if invoice.draft %}
+            {% if not problems %}{{ m.post(path('app_invoice_issue', {id: invoice.id}), 'Emetti ' ~ kind|lower, 'btn primary', {}, 'Emettere il documento? Riceverà il prossimo numero e non sarà più modificabile.') }}{% endif %}
+        {% else %}
+            <a class="btn" href="{{ path('app_invoice_xml', {id: invoice.id}) }}">XML</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if problems %}<div class="notice"><strong>Non si può ancora emettere.</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="grid c3-1">
+    <div>
+        <section class="card">
+            <header><h2>{{ invoice.subject ?: 'Righe' }}</h2></header>
+            {% include 'document/_lines_table.html.twig' with {doc: invoice} %}
+        </section>
+        <section class="card"><header><h2>Dettagli</h2></header><div class="body">
+            <dl class="kv">
+                <dt>Intestatario</dt><dd>{{ invoice.billTo.name }}<br><span class="muted small">{{ invoice.billTo.vatNumber ? 'P.IVA ' ~ invoice.billTo.vatNumber : (invoice.billTo.taxCode ? 'C.F. ' ~ invoice.billTo.taxCode) }}{% if invoice.billTo.address %} · {{ invoice.billTo.address }}, {{ invoice.billTo.postalCode }} {{ invoice.billTo.city }}{% endif %}</span></dd>
+                {% if not invoice.creditNote %}<dt>Pagamento</dt><dd>{{ invoice.paymentMethod.label }}{% if invoice.dueDate %}, entro il {{ invoice.dueDate|dmy }}{% endif %}{% if invoice.splitPayment %}<br><span class="muted small">Scissione dei pagamenti, art. 17-ter DPR 633/72</span>{% endif %}</dd>{% endif %}
+                {% if invoice.orderNumber %}<dt>Ordine</dt><dd>{{ invoice.orderNumber }}{% if invoice.orderDate %} del {{ invoice.orderDate|dmy }}{% endif %}</dd>{% endif %}
+                {% if invoice.cig %}<dt>CIG</dt><dd>{{ invoice.cig }}</dd>{% endif %}
+                {% if invoice.cup %}<dt>CUP</dt><dd>{{ invoice.cup }}</dd>{% endif %}
+                {% if invoice.quote %}<dt>Preventivo</dt><dd><a href="{{ path('app_quote_show', {id: invoice.quote.id}) }}">n. {{ invoice.quote.label }}</a></dd>{% endif %}
+                {% if invoice.relatedInvoice %}<dt>Storna</dt><dd><a href="{{ path('app_invoice_show', {id: invoice.relatedInvoice.id}) }}">Fattura n. {{ invoice.relatedInvoice.label }}</a></dd>{% endif %}
+                {% for n in creditNotes %}<dt>Nota di credito</dt><dd><a href="{{ path('app_invoice_show', {id: n.id}) }}">{{ n.number ? 'n. ' ~ n.label : 'in bozza' }}</a> · {{ n.grossTotal|money }}</dd>{% endfor %}
+                {% if invoice.notes %}<dt>Note</dt><dd class="pre">{{ invoice.notes }}</dd>{% endif %}
+            </dl>
+        </div></section>
+    </div>
+
+    <aside>
+        {% if not invoice.draft %}
+        <section class="card"><header><h2>Fattura elettronica</h2></header><div class="body">
+            <ul class="steps">
+                <li class="done"><span class="dot"></span><div>Emessa<br><span class="muted small">{{ invoice.issuedAt ? invoice.issuedAt|date('d/m/Y H:i') }}</span></div></li>
+                <li class="{{ invoice.sdiStatus.value in ['inviata','consegnata','accettata','mancata_consegna'] ? 'done' : (invoice.sdiStatus.value == 'non_inviata' ? '' : 'warn') }}"><span class="dot"></span><div>{{ invoice.sdiStatus.label }}
+                    {% if invoice.sdiSentAt %}<br><span class="muted small">inviata il {{ invoice.sdiSentAt|date('d/m/Y H:i') }}{% if invoice.sdiFileName %} · {{ invoice.sdiFileName }}{% endif %}</span>{% endif %}
+                    {% if invoice.sdiMessage %}<br><span class="small">{{ invoice.sdiMessage }}</span>{% endif %}
+                </div></li>
+            </ul>
+            <div class="actions" style="margin-top:14px">
+            {% if sdiConfigured %}
+                {% if invoice.sdiStatus.canResend %}{{ m.post(path('app_invoice_send', {id: invoice.id}), invoice.sdiStatus.value == 'non_inviata' ? 'Invia a SDI' : 'Invia di nuovo', 'btn primary', {}, 'Inviare la fattura al Sistema di Interscambio?') }}{% endif %}
+                {% if invoice.sdiId and invoice.sdiStatus.value in ['inviata', 'consegnata'] %}{{ m.post(path('app_invoice_sdi_refresh', {id: invoice.id}), 'Aggiorna esito', 'btn sm') }}{% endif %}
+            {% else %}
+                <p class="muted small" style="margin:0 0 6px">Invio automatico non ancora configurato: scarica il file XML, caricalo sul portale «Fatture e corrispettivi» e registra qui l'esito.</p>
+                <a class="btn sm" href="{{ path('app_invoice_xml', {id: invoice.id}) }}">Scarica XML</a>
+                {% for s in ['inviata', 'consegnata', 'scartata'] %}
+                    {% if invoice.sdiStatus.value != s %}{{ m.post(path('app_invoice_sdi_refresh', {id: invoice.id}), 'Segna ' ~ s, 'btn sm', {status: s}) }}{% endif %}
+                {% endfor %}
+            {% endif %}
+            </div>
+        </div></section>
+
+        {% if not invoice.creditNote %}
+        <section class="card"><header><h2>Incasso</h2></header><div class="body">
+            {% if invoice.paid %}
+                <p>Incassata il <strong>{{ invoice.paidAt|dmy }}</strong> · {{ invoice.amountDue|money }}</p>
+                <div class="actions">{{ m.post(path('app_invoice_paid', {id: invoice.id}), 'Annulla incasso', 'btn sm', {undo: 1}) }}</div>
+            {% else %}
+                <p>Da incassare <strong>{{ invoice.amountDue|money }}</strong>{% if invoice.overdue %} · <span class="badge red">scaduta il {{ invoice.dueDate|dmy }}</span>{% endif %}</p>
+                <form method="post" action="{{ path('app_invoice_paid', {id: invoice.id}) }}" class="inline">
+                    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+                    <input type="date" name="paidAt" value="{{ 'now'|date('Y-m-d') }}" aria-label="Data dell'incasso">
+                    <button class="btn primary" type="submit">Segna incassata</button>
+                </form>
+            {% endif %}
+        </div></section>
+        <div class="actions" style="margin-top:14px">{{ m.post(path('app_invoice_credit_note', {id: invoice.id}), 'Crea nota di credito', 'btn sm') }}</div>
+        {% endif %}
+        {% else %}
+        <section class="card"><div class="body">
+            <p class="muted small" style="margin:0">La bozza non ha ancora un numero. Quando la emetti riceve il primo numero libero dell'anno e diventa definitiva.</p>
+        </div></section>
+        <div class="actions" style="margin-top:14px">{{ m.post(path('app_invoice_delete', {id: invoice.id}), 'Elimina bozza', 'btn danger sm', {}, 'Eliminare questa bozza?') }}</div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

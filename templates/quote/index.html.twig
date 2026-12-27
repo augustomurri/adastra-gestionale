@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Preventivi{% endblock %}
+{% block body %}
+<div class="head">
+    <h1>Preventivi</h1>
+    <div class="actions"><a class="btn primary" href="{{ path('app_quote_new') }}">Nuovo preventivo</a></div>
+</div>
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Cerca per cliente, oggetto, numero…" aria-label="Cerca preventivi">
+    <select name="stato" aria-label="Stato" style="width:auto" onchange="this.form.submit()">
+        <option value="">Tutti gli stati</option>
+        {% for s in enum_cases('App\\Enum\\QuoteStatus') %}<option value="{{ s.value }}" {{ status == s ? 'selected' }}>{{ s.label }}</option>{% endfor %}
+    </select>
+    {% if years|length > 1 %}<select name="anno" aria-label="Anno" style="width:auto" onchange="this.form.submit()"><option value="">Tutti gli anni</option>{% for y in years %}<option {{ year == y ? 'selected' }}>{{ y }}</option>{% endfor %}</select>{% endif %}
+    <button class="btn" type="submit">Cerca</button>
+    {% if q or status or year %}<a class="btn link" href="{{ path('app_quotes') }}">Azzera</a>{% endif %}
+</form>
+<div class="card">
+    {% if quotes %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th>Oggetto</th><th>Stato</th><th class="num">Imponibile</th></tr></thead>
+        <tbody>
+        {% for d in quotes %}
+            <tr>
+                <td class="nowrap"><a class="title" href="{{ path('app_quote_show', {id: d.id}) }}">{{ d.label }}</a></td>
+                <td class="nowrap">{{ d.date|dmy }}</td>
+                <td>{{ d.customer.name }}</td>
+                <td>{{ d.subject }}</td>
+                <td class="nowrap">{{ m.quote_status(d) }}</td>
+                <td class="num">{{ d.netTotal|money }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty">
+        {% if q or status or year %}<p>Nessun preventivo con questi filtri.</p>
+        {% else %}<p>Non ci sono ancora preventivi.</p><a class="btn primary" href="{{ path('app_quote_new') }}">Crea il primo preventivo</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

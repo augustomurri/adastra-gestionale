@@ -1,0 +1,46 @@
+{# Righe del documento: una riga-modello nascosta viene clonata da document.js #}
+{% macro row(i, line, natures, defaultVat) %}
+    {% set vat = line ? line.vatRate : defaultVat %}
+    <tr class="line">
+        <td><textarea name="lines[{{ i }}][description]" rows="1" aria-label="Descrizione" maxlength="1000">{{ line ? line.description }}</textarea></td>
+        <td><input class="n" type="text" inputmode="decimal" name="lines[{{ i }}][quantity]" value="{{ line ? line.quantity|qty : '1' }}" aria-label="Quantità"></td>
+        <td><input type="text" name="lines[{{ i }}][unit]" value="{{ line ? line.unit }}" maxlength="10" aria-label="Unità di misura" list="units"></td>
+        <td><input class="n" type="text" inputmode="decimal" name="lines[{{ i }}][unitPrice]" value="{{ line ? line.unitPrice|qty }}" aria-label="Prezzo unitario"></td>
+        <td><input class="n" type="text" inputmode="decimal" name="lines[{{ i }}][discount]" value="{{ line and line.discount > 0 ? line.discount|qty }}" aria-label="Sconto percentuale"></td>
+        <td>
+            <input class="n" type="text" inputmode="decimal" name="lines[{{ i }}][vatRate]" value="{{ vat|qty }}" aria-label="Aliquota IVA">
+            <select class="nature" name="lines[{{ i }}][nature]" aria-label="Natura dell'operazione senza IVA" hidden>
+                <option value="">Natura…</option>
+                {% for n in natures %}<option value="{{ n.value }}" {{ line and line.nature == n ? 'selected' }}>{{ n.label }}</option>{% endfor %}
+            </select>
+        </td>
+        <td class="tot" data-total>0,00 €</td>
+        <td><button type="button" class="btn link sm" data-remove aria-label="Togli la riga" title="Togli la riga">✕</button></td>
+    </tr>
+{% endmacro %}
+
+<div class="table-scroll">
+    <table class="lines" id="lines">
+        <colgroup><col><col style="width:84px"><col style="width:84px"><col style="width:120px"><col style="width:84px"><col style="width:96px"><col style="width:120px"><col style="width:36px"></colgroup>
+        <thead><tr><th>Descrizione</th><th class="n">Q.tà</th><th>U.M.</th><th class="n">Prezzo</th><th class="n">Sconto %</th><th class="n">IVA %</th><th class="n">Importo</th><th></th></tr></thead>
+        <tbody>
+        {% for line in doc.lines %}
+            {{ _self.row(loop.index0, line, natures, company.defaultVatRate) }}
+        {% else %}
+            {{ _self.row(0, null, natures, company.defaultVatRate) }}
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<template id="line-template">{{ _self.row('__i__', null, natures, company.defaultVatRate) }}</template>
+<datalist id="units"><option value="a corpo"><option value="ore"><option value="giorni"><option value="m"><option value="m²"><option value="km"><option value="ha"><option value="n."></datalist>
+
+<div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:12px">
+    <div><button type="button" class="btn sm" id="add-line">+ Aggiungi riga</button></div>
+    <div class="totals" aria-live="polite">
+        <div><span>Imponibile</span><span id="t-net">0,00 €</span></div>
+        <div><span>IVA</span><span id="t-vat">0,00 €</span></div>
+        <div class="grand"><span>Totale</span><span id="t-gross">0,00 €</span></div>
+        <div id="t-due-row" class="muted small" hidden><span>Da pagare (scissione dei pagamenti)</span><span id="t-due"></span></div>
+    </div>
+</div>
