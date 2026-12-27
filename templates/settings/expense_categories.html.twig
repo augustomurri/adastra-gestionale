@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+{% block title %}Categorie spese{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+<div class="card">
+    <header><h2>Categorie delle spese</h2></header>
+    <table class="list"><tbody>
+        {% for c in categories %}
+        <tr><td>
+            <form method="post" class="inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('action') }}"><input type="hidden" name="id" value="{{ c.id }}">
+                <input type="text" name="name" value="{{ c.name }}" maxlength="80" aria-label="Nome della categoria" style="flex:1 1 220px;width:auto" required>
+                <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:600"><input type="checkbox" name="active" value="1" {{ c.active ? 'checked' }} style="width:17px;height:17px"> In uso</label>
+                <button class="btn sm" type="submit">Salva</button>
+                <button class="btn link sm" type="submit" name="delete" value="1" onclick="return confirm('Eliminare la categoria «{{ c.name|e('js') }}»?')">Elimina</button>
+            </form>
+        </td></tr>
+        {% else %}<tr><td class="muted">Nessuna categoria.</td></tr>{% endfor %}
+        <tr><td>
+            <form method="post" class="inline">
+                <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+                <input type="text" name="name" maxlength="80" placeholder="Nuova categoria" aria-label="Nuova categoria" style="flex:1 1 220px;width:auto" required>
+                <button class="btn primary sm" type="submit">Aggiungi</button>
+            </form>
+        </td></tr>
+    </tbody></table>
+</div>
+<p class="muted small" style="margin-top:12px">Quando carichi un documento, l'AI sceglie la categoria tra quelle in uso. Una categoria già usata non si elimina: viene nascosta, e le spese registrate la conservano.</p>
+{% endblock %}

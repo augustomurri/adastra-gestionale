@@ -30,6 +30,13 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 - **Turnstile**: con `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` in `.env.local` la pagina di accesso richiede la verifica Cloudflare.
 - **Email**: tutte passano da `src/Service/AppMailer.php` e usano `templates/email/base.html.twig`. Per farle partire serve `MAILER_DSN` in `.env.local`.
 
+## Spese
+
+- **Caricamento** (`/spese`): PDF o foto (JPG, PNG, WebP, massimo 10 MB). I file stanno in `storage/expenses/` (non in git: va inclusa nei backup).
+- **Lettura automatica**: `src/Service/Expense/ExpenseReader.php` invia il documento a Claude (`claude-opus-5-6`, SDK `anthropic-ai/sdk`) e ne ricava fornitore, data, numero, descrizione, totale, IVA e categoria. La spesa resta «da controllare» finché una persona non salva la scheda. Si attiva con `ANTHROPIC_API_KEY` in `.env.local`; senza chiave i campi si compilano a mano. I documenti caricati vengono inviati all'API di Anthropic.
+- **Categorie**: Impostazioni → Categorie spese. **Cliente**: facoltativo su ogni spesa.
+- **Esportazione**: dall'elenco filtrato, CSV per Excel oppure ZIP con l'elenco e tutti i documenti rinominati (data, fornitore, importo).
+
 ## Invio a SDI
 
 L'intermediario è **Aruba Fatturazione Elettronica** (`src/Service/Sdi/ArubaTransport.php`): Aruba firma il file, lo inoltra a SDI e ne riporta gli esiti.

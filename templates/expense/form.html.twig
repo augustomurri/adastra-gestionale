@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}{{ expense.id ? 'Spesa' : 'Nuova spesa' }}{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_expenses') }}">Spese</a></div>
+<div class="head"><h1>{{ expense.id ? (expense.toReview ? 'Controlla la spesa' : 'Modifica spesa') : 'Nuova spesa' }}</h1></div>
+{% if errors %}<div class="flash error" role="alert">{{ errors|join(' ') }}</div>{% endif %}
+{% if expense.toReview %}<div class="notice">Questi dati li ha letti l'AI dal documento: controllali con il documento accanto e correggi quello che non torna. La spesa resta «da controllare» finché non salvi.</div>{% endif %}
+<div class="grid {{ hasFile ? 'c2' }}">
+    <form method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        <div class="card"><div class="body fgrid">
+            <div class="field s6"><label for="date">Data</label><input type="date" id="date" name="date" value="{{ expense.date|date('Y-m-d') }}" required></div>
+            <div class="field s6"><label for="documentNumber">N. documento</label><input type="text" id="documentNumber" name="documentNumber" value="{{ expense.documentNumber }}" maxlength="60"></div>
+            <div class="field s12"><label for="supplier">Fornitore</label><input type="text" id="supplier" name="supplier" value="{{ expense.supplier }}" maxlength="200"></div>
+            <div class="field s12"><label for="description">Descrizione</label><input type="text" id="description" name="description" value="{{ expense.description }}" maxlength="300"></div>
+            <div class="field s6"><label for="grossAmount">Totale pagato (IVA compresa)</label><input type="text" inputmode="decimal" id="grossAmount" name="grossAmount" value="{{ expense.grossAmount > 0 ? expense.grossAmount|number_format(2, ',', '') }}" required></div>
+            <div class="field s6"><label for="vatAmount">Di cui IVA</label><input type="text" inputmode="decimal" id="vatAmount" name="vatAmount" value="{{ expense.vatAmount > 0 ? expense.vatAmount|number_format(2, ',', '') }}"><div class="help">Vuoto se sul documento non è indicata.</div></div>
+            <div class="field s6"><label for="category">Categoria</label><select id="category" name="category"><option value="">Senza categoria</option>{% for c in categories %}<option value="{{ c.id }}" {{ expense.category and expense.category.id == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}</select></div>
+            <div class="field s6"><label for="customer">Cliente collegato</label><select id="customer" name="customer"><option value="">Nessuno</option>{% for c in customers %}<option value="{{ c.id }}" {{ expense.customer and expense.customer.id == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}</select><div class="help">Facoltativo: per le spese sostenute per un cliente.</div></div>
+            <div class="field s12"><label for="notes">Note</label><textarea id="notes" name="notes" rows="3">{{ expense.notes }}</textarea></div>
+            <div class="field s12"><label for="file">{{ hasFile ? 'Sostituisci il documento' : 'Documento (PDF o foto, massimo 10 MB)' }}</label><input type="file" id="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+        </div></div>
+        <div class="form-foot"><a class="btn" href="{{ path('app_expenses') }}">Annulla</a><button class="btn primary" type="submit">{{ expense.toReview ? 'Confermo e salvo' : 'Salva spesa' }}</button></div>
+    </form>
+    {% if hasFile %}
+    <div class="card doc-preview">
+        <header><h2>Documento</h2><a class="small" href="{{ path('app_expense_file', {id: expense.id}) }}" target="_blank" rel="noopener">Apri a parte</a></header>
+        {% if expense.image %}<img src="{{ path('app_expense_file', {id: expense.id}) }}" alt="Documento della spesa">
+        {% else %}<iframe src="{{ path('app_expense_file', {id: expense.id}) }}" title="Documento della spesa"></iframe>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% if expense.id %}<div class="actions" style="margin-top:14px">{{ m.post(path('app_expense_delete', {id: expense.id}), 'Elimina spesa', 'btn danger sm', {}, 'Eliminare questa spesa e il suo documento?') }}</div>{% endif %}
+{% endblock %}

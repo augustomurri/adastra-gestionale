@@ -44,6 +44,15 @@ services:
         arguments:
             $key: '%env(VAULT_KEY)%'
 
+    App\Service\Expense\ExpenseFiles:
+        arguments:
+            $dir: '%kernel.project_dir%/storage/expenses'
+
+    App\Service\Expense\ExpenseReader:
+        public: true
+        arguments:
+            $apiKey: '%env(ANTHROPIC_API_KEY)%'
+
     App\Service\ContractFiles:
         arguments:
             $dir: '%kernel.project_dir%/storage/contracts'
