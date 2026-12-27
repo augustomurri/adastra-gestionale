@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+{% block title %}Collegamenti AI{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+<div class="card">
+    <header><h2>Collega Claude o ChatGPT</h2></header>
+    <div class="body">
+        <p>Il gestionale si può usare da un assistente AI: cercare clienti, preparare preventivi e bozze di fattura, registrare spese, vedere cosa c'è da incassare. Indirizzo del server MCP:</p>
+        <p class="secret"><code>{{ url }}</code></p>
+        <p class="muted small"><strong>Claude</strong>: Impostazioni → Connettori → Aggiungi connettore personalizzato, incolla l'indirizzo. <strong>ChatGPT</strong>: Impostazioni → App e connettori → Crea (richiede la modalità sviluppatore), incolla l'indirizzo e scegli l'autenticazione OAuth. In entrambi i casi si apre questa pagina di accesso e ti viene chiesto di autorizzare.</p>
+        <p class="muted small">L'assistente agisce con il tuo utente. Le password della cassaforte non sono raggiungibili da qui.</p>
+    </div>
+</div>
+<div class="card">
+    <header><h2>Collegamenti attivi</h2></header>
+    {% if tokens %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>Applicazione</th><th>Utente</th><th>Autorizzato il</th><th>Ultimo uso</th><th></th></tr></thead>
+        <tbody>
+        {% for t in tokens %}
+            <tr>
+                <td><span class="title">{{ t.client.name }}</span></td>
+                <td>{{ t.user.name }}</td>
+                <td class="nowrap">{{ t.createdAt|date('d/m/Y H:i') }}</td>
+                <td class="nowrap">{{ t.lastUsedAt ? t.lastUsedAt|date('d/m/Y H:i') : 'mai' }}</td>
+                <td class="num"><form method="post"><input type="hidden" name="_token" value="{{ csrf_token('action') }}"><input type="hidden" name="id" value="{{ t.id }}"><button class="btn sm danger" type="submit">Revoca</button></form></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="body muted">Nessuna applicazione collegata.</div>
+    {% endif %}
+</div>
+{% endblock %}

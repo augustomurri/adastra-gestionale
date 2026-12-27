@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+{% block title %}Autorizza il collegamento{% endblock %}
+{% block layout %}
+<main class="login">
+    <form method="post" class="card box" style="max-width:440px">
+        <img src="{{ asset('img/logo.png') }}" alt="Adastra" width="170" height="51">
+        <h1>Collegare «{{ client.name }}» al gestionale?</h1>
+        <p class="muted">L'applicazione, che risponde da <strong>{{ host }}</strong>, potrà agire come <strong>{{ app.user.name }}</strong> ({{ app.user.email }}):</p>
+        <ul class="muted" style="margin:0 0 14px;padding-left:20px">
+            <li>leggere clienti, preventivi, fatture, contratti e spese</li>
+            <li>creare e modificare clienti, preventivi, bozze di fattura e spese</li>
+            <li>emettere fatture e inviarle a SDI, quando glielo chiedi</li>
+        </ul>
+        <p class="muted small">Non potrà leggere le password della cassaforte. Puoi revocare il collegamento in qualsiasi momento da Impostazioni → Collegamenti AI.</p>
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        <button class="btn primary" type="submit" name="approve" value="1">Autorizza</button>
+        <button class="btn" type="submit" name="deny" value="1" style="margin-top:8px">Rifiuta</button>
+    </form>
+</main>
+{% endblock %}

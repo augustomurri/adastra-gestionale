@@ -34,6 +34,9 @@ security:
 
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/\.well-known/, roles: PUBLIC_ACCESS }
+        - { path: ^/oauth/(token|register)$, roles: PUBLIC_ACCESS }
+        - { path: ^/mcp$, roles: PUBLIC_ACCESS }
         - { path: ^/imposta-password$, roles: PUBLIC_ACCESS }
         - { path: ^/entra$, roles: ROLE_USER }
         - { path: ^/area, roles: ROLE_CUSTOMER }

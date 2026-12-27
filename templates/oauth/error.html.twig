@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Collegamento non riuscito{% endblock %}
+{% block layout %}
+<main class="login"><div class="card box" style="max-width:440px">
+    <img src="{{ asset('img/logo.png') }}" alt="Adastra" width="170" height="51">
+    <h1>Collegamento non riuscito</h1>
+    <p class="muted">{{ message }}</p>
+    <a class="btn" href="{{ path('app_entry') }}">Torna al gestionale</a>
+</div></main>
+{% endblock %}

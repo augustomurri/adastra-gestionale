@@ -37,6 +37,12 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 - **Categorie**: Impostazioni → Categorie spese. **Cliente**: facoltativo su ogni spesa.
 - **Esportazione**: dall'elenco filtrato, CSV per Excel oppure ZIP con l'elenco e tutti i documenti rinominati (data, fornitore, importo).
 
+## Server MCP (Claude, ChatGPT)
+
+- Indirizzo: `https://adastra.opentag.hr/mcp` (HTTP, JSON-RPC). Strumenti in `src/Mcp/McpTools.php`: clienti, listino, preventivi, fatture (bozza, emissione, invio a SDI, incasso), contratti, spese, più `search` e `fetch`. Passano dagli stessi servizi delle pagine. La cassaforte non è esposta.
+- Accesso OAuth 2.1 (`src/Controller/OAuthController.php`): metadati in `/.well-known/`, registrazione dinamica dei client, codice di autorizzazione con PKCE S256, token di accesso da un'ora e token di rinnovo a rotazione (90 giorni). Nel database ci sono solo le impronte dei token.
+- Solo gli utenti di Adastra possono autorizzare; i collegamenti si vedono e si revocano in Impostazioni → Collegamenti AI.
+
 ## Invio a SDI
 
 L'intermediario è **Aruba Fatturazione Elettronica** (`src/Service/Sdi/ArubaTransport.php`): Aruba firma il file, lo inoltra a SDI e ne riporta gli esiti.
