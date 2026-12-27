@@ -189,3 +189,48 @@ dl.kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 @media print { .side, .actions, .filters { display: none; } .shell { display: block; } }
 [hidden] { display: none !important; }
 .grid > .card { margin-top: 0; }
+
+/* Cassaforte, contratti, area clienti */
+.nav .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.secret { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.secret code { font: 600 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #111; color: #fff; padding: 5px 9px; border-radius: 5px; overflow-wrap: anywhere; user-select: all; }
+.secret .dots { letter-spacing: 3px; color: var(--muted); }
+.secret-notes { margin-top: 6px; font-size: 13px; white-space: pre-line; color: var(--text); background: var(--bg); padding: 8px 10px; border-radius: 5px; }
+.secret .timer { font-size: 12px; color: var(--muted); }
+dialog.ask { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 22px; width: 380px; max-width: calc(100vw - 32px); color: var(--text); }
+dialog.ask::backdrop { background: rgba(25, 25, 25, .45); }
+dialog.ask h2 { margin-bottom: 6px; }
+dialog.ask .form-foot { margin-top: 14px; }
+.new-row td { background: var(--red-soft) !important; }
+.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.pick select { width: auto; flex: 1 1 320px; max-width: 560px; }
+.mini-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+input[type=file] { font: 14px var(--font); max-width: 100%; }
+.who a + a { margin-left: 10px; }
+
+/* Menu rosso Adastra */
+.side { background: var(--red); border-right: 0; color: #fff; }
+.side .logo { padding: 4px 8px 0; }
+.nav a { color: rgba(255, 255, 255, .92); }
+.nav a:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.nav a.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(25, 25, 25, .18); }
+.nav a.on svg { color: var(--red); }
+.nav .count { background: var(--ink); }
+.nav a.on .count { background: var(--red); }
+.side .who { border-top-color: rgba(255, 255, 255, .28); }
+.side .who strong { color: #fff; }
+.side .who a { color: rgba(255, 255, 255, .88); text-decoration: underline; text-underline-offset: 2px; }
+.side .who a:hover { color: #fff; }
+.side a:focus-visible { outline-color: #fff; }
+.head h1 { font-size: 28px; letter-spacing: -0.02em; }
+.card { box-shadow: 0 1px 2px rgba(25, 25, 25, .04); }
+.card > header h2::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 9px; vertical-align: 1px; }
+.stat { border-top: 3px solid var(--red); }
+a.stat { color: inherit; display: block; transition: transform .12s ease, box-shadow .12s ease; }
+a.stat:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(25, 25, 25, .08); }
+.tabs a.on { color: var(--ink); }
+.login { background: var(--red); }
+.login .box { border: 0; box-shadow: 0 18px 50px rgba(25, 25, 25, .28); padding: 34px 32px; }
+.login .muted { margin-bottom: 14px; }
+@media (max-width: 960px) { .side { border-bottom: 0; } .nav a.on { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { a.stat { transition: none; } }

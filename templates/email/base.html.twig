@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:#fdf8f2;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{% block preview %}{% endblock %}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf8f2;">
+<tr><td align="center" style="padding:28px 12px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="background:#e30614;padding:26px 32px;border-radius:10px 10px 0 0;">
+            <img src="cid:logo" width="150" alt="adastra" style="display:block;border:0;width:150px;height:auto;">
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:34px 32px 30px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55;color:#33332f;border-left:1px solid #ebe5dc;border-right:1px solid #ebe5dc;">
+            <h1 style="margin:0 0 16px;font-size:24px;line-height:1.2;letter-spacing:-0.01em;color:#191919;font-weight:700;">{% block heading %}{{ subject }}{% endblock %}</h1>
+            {% block content %}{% endblock %}
+        </td></tr>
+        <tr><td style="background:#191919;padding:22px 32px;border-radius:0 0 10px 10px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#b9b7b1;">
+            <strong style="color:#ffffff;">{{ company.name }}</strong><br>
+            {{ company.fullAddress }}{% if company.vatNumber %} · P.IVA {{ company.vatNumber }}{% endif %}<br>
+            {% if company.email %}<a href="mailto:{{ company.email }}" style="color:#ffffff;text-decoration:none;">{{ company.email }}</a>{% endif %}{% if company.phone %} · {{ company.phone }}{% endif %}{% if company.website %} · <a href="https://{{ company.website }}" style="color:#ffffff;text-decoration:none;">{{ company.website }}</a>{% endif %}
+        </td></tr>
+    </table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block nav %}
+    {% set route = app.request.attributes.get('_route') ?? '' %}
+    <a href="{{ path('portal_home') }}" class="{{ route == 'portal_home' ? 'on' }}" title="Riepilogo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/></svg><span>Riepilogo</span></a>
+    <a href="{{ path('portal_quotes') }}" class="{{ route starts with 'portal_quote' ? 'on' }}" title="Preventivi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Preventivi</span></a>
+    <a href="{{ path('portal_contracts') }}" class="{{ route starts with 'portal_contract' ? 'on' }}" title="Contratti">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 17c1.5-2 2.5-2 3.5 0s2 .5 2.5-1"/></svg><span>Contratti</span></a>
+    <a href="{{ path('portal_invoices') }}" class="{{ route starts with 'portal_invoice' ? 'on' }}" title="Fatture">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Fatture</span></a>
+    <a href="{{ path('portal_vault') }}" class="{{ route starts with 'portal_vault' ? 'on' }}" title="Accessi e password">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2.5"/></svg><span>Accessi e password</span></a>
+{% endblock %}
+{% block who_links %}<a href="{{ path('portal_password') }}">Cambia password</a>{% endblock %}

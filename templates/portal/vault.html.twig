@@ -1,0 +1,12 @@
+{% extends 'portal/base.html.twig' %}
+{% block title %}Accessi e password{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Accessi e password</h1><div class="sub">Le credenziali dei tuoi servizi, custodite cifrate.</div></div></div>
+<div class="card">
+    {% if entries %}
+        {% include 'vault/_entries.html.twig' with {revealRoute: 'portal_vault_reveal', editable: false} %}
+    {% else %}<div class="empty">Non ci sono ancora accessi custoditi.</div>{% endif %}
+</div>
+<p class="muted small" style="margin-top:12px">Per vedere una password premi «Mostra» e conferma la tua password di accesso. Ogni consultazione viene registrata con data, ora e indirizzo IP, ed è visibile ad Adastra. La password si nasconde da sola dopo 30 secondi.</p>
+{% endblock %}
+{% block scripts %}{% if entries %}<script src="{{ asset('js/vault.js') }}?v=1"></script>{% endif %}{% endblock %}

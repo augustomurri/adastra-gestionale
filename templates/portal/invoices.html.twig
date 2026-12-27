@@ -1,0 +1,16 @@
+{% extends 'portal/base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Fatture{% endblock %}
+{% block body %}
+<div class="head"><h1>Fatture</h1></div>
+<div class="card">
+    {% if invoices %}<div class="table-scroll"><table class="list">
+        <thead><tr><th>N.</th><th>Data</th><th>Oggetto</th><th>Scadenza</th><th>Stato</th><th class="num">Totale</th><th></th></tr></thead>
+        <tbody>{% for i in invoices %}
+            <tr><td class="nowrap"><span class="title">{{ i.label }}</span></td><td class="nowrap">{{ i.date|dmy }}</td><td>{{ i.creditNote ? 'Nota di credito · ' }}{{ i.subject }}</td><td class="nowrap">{{ i.creditNote ? '—' : i.dueDate|dmy }}</td><td>{{ m.invoice_status(i) }}</td><td class="num">{{ i.grossTotal|money }}</td>
+            <td class="num"><a class="btn sm" href="{{ path('portal_invoice_pdf', {id: i.id}) }}" target="_blank" rel="noopener">Apri PDF</a></td></tr>{% endfor %}
+        </tbody>
+    </table></div>{% else %}<div class="empty">Non hai ancora ricevuto fatture.</div>{% endif %}
+</div>
+<p class="muted small" style="margin-top:12px">Il PDF è una copia di cortesia: la fattura valida ai fini fiscali è quella elettronica, che trovi nel tuo cassetto fiscale.</p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}{{ new ? 'Nuovo servizio' : service.name }}{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+{% if errors %}<div class="flash error" role="alert">{{ errors|join(' ') }}</div>{% endif %}
+<form method="post" novalidate>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="card"><header><h2>{{ new ? 'Nuovo servizio' : 'Modifica servizio' }}</h2></header><div class="body fgrid">
+        <div class="field s8"><label for="name">Nome</label><input type="text" id="name" name="name" value="{{ service.name }}" maxlength="120" required><div class="help">Come compare nell'elenco di scelta. Es. «Sito web vetrina».</div></div>
+        <div class="field s4"><label for="category">Categoria</label><input type="text" id="category" name="category" value="{{ service.category }}" maxlength="60" list="cats"><datalist id="cats"><option value="Siti web"><option value="E-commerce"><option value="Branding"><option value="Social media"><option value="Foto e video"><option value="Marketing"><option value="Hosting e domini"><option value="Consulenza"></datalist></div>
+        <div class="field s12"><label for="description">Descrizione nella riga</label><textarea id="description" name="description" rows="4" maxlength="1000">{{ service.description }}</textarea><div class="help">Il testo che finisce nel preventivo. Se lo lasci vuoto si usa il nome.</div></div>
+        <div class="field s4"><label for="unitPrice">Prezzo (IVA esclusa)</label><input type="text" inputmode="decimal" id="unitPrice" name="unitPrice" value="{{ service.unitPrice|qty }}"></div>
+        <div class="field s4"><label for="unit">Unità di misura</label><input type="text" id="unit" name="unit" value="{{ service.unit }}" maxlength="10" list="units"><datalist id="units"><option value="a corpo"><option value="ore"><option value="giorni"><option value="mese"><option value="anno"><option value="n."></datalist></div>
+        <div class="field s4"><label for="vatRate">IVA %</label><input type="text" inputmode="decimal" id="vatRate" name="vatRate" value="{{ service.vatRate|qty }}"></div>
+        <div class="field check s12"><label><input type="checkbox" name="active" value="1" {{ service.active ? 'checked' }}> Mostra nell'elenco di scelta</label></div>
+    </div></div>
+    <div class="form-foot"><a class="btn" href="{{ path('app_settings_services') }}">Annulla</a><button class="btn primary" type="submit">Salva servizio</button></div>
+</form>
+{% if not new %}<div class="actions" style="margin-top:14px">{{ m.post(path('app_settings_service_delete', {id: service.id}), 'Elimina dal listino', 'btn danger sm', {}, 'Eliminare questo servizio dal listino?') }}</div>{% endif %}
+{% endblock %}

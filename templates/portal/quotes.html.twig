@@ -1,0 +1,15 @@
+{% extends 'portal/base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Preventivi{% endblock %}
+{% block body %}
+<div class="head"><h1>Preventivi</h1></div>
+<div class="card">
+    {% if quotes %}<div class="table-scroll"><table class="list">
+        <thead><tr><th>N.</th><th>Data</th><th>Oggetto</th><th>Valido fino al</th><th>Stato</th><th class="num">Imponibile</th><th class="num">Totale</th><th></th></tr></thead>
+        <tbody>{% for q in quotes %}
+            <tr><td class="nowrap"><span class="title">{{ q.label }}</span></td><td class="nowrap">{{ q.date|dmy }}</td><td>{{ q.subject }}</td><td class="nowrap">{{ q.validUntil|dmy }}</td><td>{{ m.quote_status(q) }}</td><td class="num">{{ q.netTotal|money }}</td><td class="num">{{ q.grossTotal|money }}</td>
+            <td class="num"><a class="btn sm" href="{{ path('portal_quote_pdf', {id: q.id}) }}" target="_blank" rel="noopener">Apri PDF</a></td></tr>{% endfor %}
+        </tbody>
+    </table></div>{% else %}<div class="empty">Non hai ancora ricevuto preventivi.</div>{% endif %}
+</div>
+{% endblock %}

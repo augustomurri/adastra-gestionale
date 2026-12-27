@@ -31,6 +31,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $active = true;
 
+    /** Se valorizzato, l'utente è un cliente e vede solo la propria area riservata. */
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?Customer $customer = null;
+
     public function getId(): ?int { return $this->id; }
     public function getEmail(): string { return $this->email; }
     public function setEmail(string $email): static { $this->email = mb_strtolower(trim($email)); return $this; }
@@ -42,6 +46,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setActive(bool $active): static { $this->active = $active; return $this; }
 
     public function getUserIdentifier(): string { return $this->email; }
-    public function getRoles(): array { return ['ROLE_USER']; }
+    public function getCustomer(): ?Customer { return $this->customer; }
+    public function setCustomer(?Customer $customer): static { $this->customer = $customer; return $this; }
+    public function isStaff(): bool { return $this->customer === null; }
+
+    public function getRoles(): array { return ['ROLE_USER', $this->customer === null ? 'ROLE_STAFF' : 'ROLE_CUSTOMER']; }
     public function eraseCredentials(): void {}
 }

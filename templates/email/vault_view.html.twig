@@ -1,0 +1,12 @@
+{% extends 'email/base.html.twig' %}
+{% block preview %}{{ log.userName }} ha consultato «{{ log.entryTitle }}».{% endblock %}
+{% block heading %}{{ log.action == 'vista' ? 'Una password è stata consultata' : 'Tentativo non riuscito in cassaforte' }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;">{{ log.action == 'vista' ? 'Un cliente ha visualizzato una password custodita in cassaforte.' : 'Qualcuno ha provato a vedere una password ma non ha confermato correttamente la propria.' }}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;border-top:1px solid #ebe5dc;">
+    {% for label, value in {'Chi': log.userName ~ ' (' ~ log.userEmail ~ ')', 'Cliente': log.customerName, 'Accesso': log.entryTitle, 'Tipo': log.category, 'Data e ora': log.createdAt|date('d/m/Y H:i:s'), 'Indirizzo IP': log.ip, 'Dispositivo': log.userAgent ?? '—'} %}
+    <tr><td style="padding:9px 12px 9px 0;border-bottom:1px solid #ebe5dc;color:#74736d;white-space:nowrap;vertical-align:top;">{{ label }}</td><td style="padding:9px 0;border-bottom:1px solid #ebe5dc;color:#191919;word-break:break-word;">{{ value }}</td></tr>
+    {% endfor %}
+</table>
+{% include 'email/_button.html.twig' with {url: appUrl ~ '/cassaforte', label: 'Apri il registro'} %}
+{% endblock %}

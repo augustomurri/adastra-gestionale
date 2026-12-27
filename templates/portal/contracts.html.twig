@@ -1,0 +1,14 @@
+{% extends 'portal/base.html.twig' %}
+{% block title %}Contratti{% endblock %}
+{% block body %}
+<div class="head"><h1>Contratti</h1></div>
+<div class="card">
+    {% if contracts %}<div class="table-scroll"><table class="list">
+        <thead><tr><th>Contratto</th><th>Firmato il</th><th>Inizio</th><th>Scadenza</th><th>Stato</th><th></th></tr></thead>
+        <tbody>{% for c in contracts %}
+            <tr><td><span class="title">{{ c.title }}</span>{% if c.reference %}<div class="muted small">Rif. {{ c.reference }}</div>{% endif %}</td><td class="nowrap">{{ c.signedAt|dmy }}</td><td class="nowrap">{{ c.startDate|dmy }}</td><td class="nowrap">{{ c.endDate ? c.endDate|dmy : 'senza scadenza' }}</td><td>{% include 'contract/_status.html.twig' %}</td>
+            <td class="num">{% if c.storedFile %}<a class="btn sm" href="{{ path('portal_contract_file', {id: c.id}) }}" target="_blank" rel="noopener">Apri PDF</a>{% else %}<span class="muted small">documento non disponibile</span>{% endif %}</td></tr>{% endfor %}
+        </tbody>
+    </table></div>{% else %}<div class="empty">Non ci sono contratti firmati.</div>{% endif %}
+</div>
+{% endblock %}

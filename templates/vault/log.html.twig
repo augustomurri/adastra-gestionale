@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+{% block title %}Cassaforte{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Cassaforte</h1><div class="sub">Registro di chi ha consultato o modificato gli accessi custoditi ({{ entries }} in tutto).</div></div></div>
+{% if not ready %}<div class="notice">La chiave di cifratura non è configurata sul server: la cassaforte non può salvare né mostrare password.</div>{% endif %}
+{% if newIds %}<div class="notice">{{ newIds|length == 1 ? 'C\'è una riga nuova' : 'Ci sono ' ~ newIds|length ~ ' righe nuove' }} dall'ultima volta che hai aperto il registro: sono evidenziate.</div>{% endif %}
+<form class="filters" method="get">
+    <select name="cliente" aria-label="Cliente" style="width:auto;min-width:240px"><option value="">Tutti i clienti</option>{% for c in customers %}<option value="{{ c.id }}" {{ customerId == c.id ? 'selected' }}>{{ c.name }}</option>{% endfor %}</select>
+    <select name="chi" aria-label="Chi" style="width:auto"><option value="">Clienti e staff</option><option value="clienti" {{ only == 'clienti' ? 'selected' }}>Solo clienti</option><option value="staff" {{ only == 'staff' ? 'selected' }}>Solo staff</option></select>
+    <button class="btn" type="submit">Filtra</button>
+</form>
+<div class="card">
+    {% if logs %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>Data e ora</th><th>Chi</th><th>Azione</th><th>Accesso</th><th>Cliente</th><th>Indirizzo IP</th></tr></thead>
+        <tbody>{% for l in logs %}
+            <tr class="{{ l.id in newIds ? 'new-row' }}">
+                <td class="nowrap">{{ l.createdAt|date('d/m/Y H:i:s') }}</td>
+                <td><span class="title">{{ l.userName }}</span> <span class="badge {{ l.staff ? '' : 'blue' }}">{{ l.staff ? 'Staff' : 'Cliente' }}</span><div class="muted small">{{ l.userEmail }}</div></td>
+                <td><span class="badge {{ l.action == 'vista' ? 'amber' : (l.action == 'conferma_fallita' ? 'red' : '') }}">{{ l.actionLabel }}</span></td>
+                <td>{{ l.entryTitle }}<div class="muted small">{{ l.category }}</div></td>
+                <td>{% if l.customer %}<a href="{{ path('app_customer_show', {id: l.customer.id}) }}">{{ l.customerName }}</a>{% else %}{{ l.customerName }}{% endif %}</td>
+                <td class="nowrap">{{ l.ip }}{% if l.userAgent %}<div class="muted small" title="{{ l.userAgent }}" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">{{ l.userAgent }}</div>{% endif %}</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty">Nessuna consultazione registrata.</div>{% endif %}
+</div>
+<p class="muted small" style="margin-top:12px">Gli accessi si aggiungono dalla scheda di ciascun cliente. Si vedono le ultime 300 righe; il registro non si può modificare né cancellare dal gestionale.</p>
+{% endblock %}

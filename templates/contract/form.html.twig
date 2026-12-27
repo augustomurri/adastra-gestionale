@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}{{ contract.id ? contract.title : 'Nuovo contratto' }}{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_customers') }}">Clienti</a> / <a href="{{ path('app_customer_show', {id: contract.customer.id}) }}">{{ contract.customer.name }}</a></div>
+<div class="head"><h1>{{ contract.id ? 'Modifica contratto' : 'Nuovo contratto' }}</h1></div>
+{% if errors %}<div class="flash error" role="alert">{{ errors|join(' ') }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="card"><div class="body fgrid">
+        <div class="field s8"><label for="title">Titolo</label><input type="text" id="title" name="title" value="{{ contract.title }}" maxlength="200" required placeholder="Es. Gestione social 2027"></div>
+        <div class="field s4"><label for="reference">Riferimento</label><input type="text" id="reference" name="reference" value="{{ contract.reference }}" maxlength="60"></div>
+        <div class="field s4"><label for="status">Stato</label><select id="status" name="status">{% for s in statuses %}<option value="{{ s.value }}" {{ contract.status == s ? 'selected' }}>{{ s.label }}</option>{% endfor %}</select><div class="help">Il cliente vede solo i contratti firmati o conclusi.</div></div>
+        <div class="field s4"><label for="signedAt">Firmato il</label><input type="date" id="signedAt" name="signedAt" value="{{ contract.signedAt ? contract.signedAt|date('Y-m-d') }}"></div>
+        <div class="field s4"><label for="quote">Preventivo collegato</label><select id="quote" name="quote"><option value="">Nessuno</option>{% for q in quotes %}<option value="{{ q.id }}" {{ contract.quote and contract.quote.id == q.id ? 'selected' }}>n. {{ q.label }}{% if q.subject %} · {{ q.subject }}{% endif %}</option>{% endfor %}</select></div>
+        <div class="field s4"><label for="startDate">Inizio</label><input type="date" id="startDate" name="startDate" value="{{ contract.startDate ? contract.startDate|date('Y-m-d') }}"></div>
+        <div class="field s4"><label for="endDate">Scadenza</label><input type="date" id="endDate" name="endDate" value="{{ contract.endDate ? contract.endDate|date('Y-m-d') }}"><div class="help">Vuoto se non ha scadenza.</div></div>
+        <div class="field s12"><label for="file">Documento firmato (PDF, massimo 10 MB)</label>
+            {% if contract.storedFile %}<p style="margin:0 0 8px">Caricato: <a href="{{ path('app_contract_file', {id: contract.id}) }}" target="_blank" rel="noopener">{{ contract.originalFile }}</a></p>{% endif %}
+            <input type="file" id="file" name="file" accept="application/pdf,.pdf">
+            {% if contract.storedFile %}<div class="help">Scegli un file solo per sostituire quello caricato.</div><div class="field check" style="margin:8px 0 0"><label><input type="checkbox" name="removeFile" value="1"> Togli il documento caricato</label></div>{% endif %}
+        </div>
+        <div class="field s12"><label for="notes">Note interne</label><textarea id="notes" name="notes" rows="4">{{ contract.notes }}</textarea><div class="help">Non visibili al cliente.</div></div>
+    </div></div>
+    <div class="form-foot"><a class="btn" href="{{ path('app_customer_show', {id: contract.customer.id}) }}">Annulla</a><button class="btn primary" type="submit">Salva contratto</button></div>
+</form>
+{% if contract.id %}<div class="actions" style="margin-top:14px">{{ m.post(path('app_contract_delete', {id: contract.id}), 'Elimina contratto', 'btn danger sm', {}, 'Eliminare questo contratto e il suo documento?') }}</div>{% endif %}
+{% endblock %}

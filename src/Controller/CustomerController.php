@@ -2,7 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\Contract;
 use App\Entity\Customer;
+use App\Entity\User;
+use App\Entity\VaultEntry;
+use App\Service\Vault\VaultGuard;
 use App\Entity\Invoice;
 use App\Entity\Quote;
 use App\Form\CustomerType;
@@ -42,7 +46,11 @@ class CustomerController extends AbstractController
             'customer' => $customer,
             'quotes' => $em->getRepository(Quote::class)->findBy(['customer' => $customer], ['date' => 'DESC', 'number' => 'DESC']),
             'invoices' => $em->getRepository(Invoice::class)->findBy(['customer' => $customer], ['date' => 'DESC', 'number' => 'DESC']),
-        ]);
+            'contracts' => $em->getRepository(Contract::class)->findBy(['customer' => $customer], ['createdAt' => 'DESC']),
+            'vault' => $em->getRepository(VaultEntry::class)->findBy(['customer' => $customer], ['category' => 'ASC', 'title' => 'ASC']),
+            'accesses' => $em->getRepository(User::class)->findBy(['customer' => $customer], ['name' => 'ASC']),
+            'confirmMinutes' => intdiv(VaultGuard::CONFIRM_TTL, 60),
+        ], new Response(null, 200, ['Cache-Control' => 'no-store, private']));
     }
 
     #[Route('/{id<\d+>}/modifica', name: 'app_customer_edit')]
@@ -57,9 +65,10 @@ class CustomerController extends AbstractController
         if (!$this->isCsrfTokenValid('action', $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $used = $em->getRepository(Quote::class)->count(['customer' => $customer]) + $em->getRepository(Invoice::class)->count(['customer' => $customer]);
+        $used = $em->getRepository(Quote::class)->count(['customer' => $customer]) + $em->getRepository(Invoice::class)->count(['customer' => $customer])
+            + $em->getRepository(Contract::class)->count(['customer' => $customer]) + $em->getRepository(VaultEntry::class)->count(['customer' => $customer]);
         if ($used > 0) {
-            $this->addFlash('error', 'Il cliente ha preventivi o fatture: non si può eliminare.');
+            $this->addFlash('error', 'Il cliente ha preventivi, fatture, contratti o accessi in cassaforte: non si può eliminare.');
 
             return $this->redirectToRoute('app_customer_show', ['id' => $customer->getId()]);
         }

@@ -273,6 +273,7 @@ class InvoiceController extends AbstractController
             'errors' => $errors,
             'customers' => $customers->findBy([], ['name' => 'ASC']),
             'natures' => VatNature::cases(),
+            'services' => $this->em->getRepository(\App\Entity\Service::class)->findBy(['active' => true], ['category' => 'ASC', 'name' => 'ASC']),
             'paymentMethods' => PaymentMethod::cases(),
             'company' => $this->companyProvider->get(),
         ], new Response(null, $errors ? 422 : 200));

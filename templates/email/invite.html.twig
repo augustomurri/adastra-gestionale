@@ -1,0 +1,10 @@
+{% extends 'email/base.html.twig' %}
+{% block preview %}Scegli la password ed entra nella tua area riservata.{% endblock %}
+{% block heading %}La tua area riservata è pronta{% endblock %}
+{% block content %}
+<p style="margin:0 0 14px;">Ciao {{ name }},</p>
+<p style="margin:0 0 14px;">abbiamo attivato per <strong>{{ customerName }}</strong> l'area riservata Adastra. Qui trovi i preventivi, i contratti firmati, le fatture e le credenziali dei tuoi servizi, custodite in modo cifrato.</p>
+{% include 'email/_button.html.twig' with {url: link, label: 'Scegli la password ed entra'} %}
+<p style="margin:0 0 14px;">Accederai con l'indirizzo <strong>{{ login }}</strong>. Il collegamento vale {{ days }} giorni e si può usare una sola volta.</p>
+<p style="margin:0;font-size:13px;color:#74736d;">Se il pulsante non funziona, copia questo indirizzo nel browser:<br><span style="word-break:break-all;">{{ link }}</span></p>
+{% endblock %}

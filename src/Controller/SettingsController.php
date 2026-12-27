@@ -77,13 +77,16 @@ class SettingsController extends AbstractController
     #[Route('/utenti', name: 'app_settings_users')]
     public function users(UserRepository $repo): Response
     {
-        return $this->render('settings/users.html.twig', ['users' => $repo->findBy([], ['name' => 'ASC'])]);
+        return $this->render('settings/users.html.twig', ['users' => $repo->findBy(['customer' => null], ['name' => 'ASC'])]);
     }
 
     #[Route('/utenti/nuovo', name: 'app_settings_user_new')]
     #[Route('/utenti/{id<\d+>}', name: 'app_settings_user_edit')]
     public function user(Request $request, EntityManagerInterface $em, UserPasswordHasherInterface $hasher, ?User $user = null): Response
     {
+        if ($user?->getCustomer() !== null) {
+            throw $this->createNotFoundException();
+        }
         $new = $user === null;
         $user ??= new User();
         $form = $this->createForm(UserType::class, $user, ['is_new' => $new]);

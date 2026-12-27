@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}{{ new ? 'Nuovo accesso' : entry.title }}{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="crumb"><a href="{{ path('app_customers') }}">Clienti</a> / <a href="{{ path('app_customer_show', {id: entry.customer.id}) }}">{{ entry.customer.name }}</a></div>
+<div class="head"><div><h1>{{ new ? 'Nuovo accesso in cassaforte' : 'Modifica accesso' }}</h1><div class="sub">Password e note vengono salvate cifrate.</div></div></div>
+{% if errors %}<div class="flash error" role="alert">{{ errors|join(' ') }}</div>{% endif %}
+<form method="post" novalidate autocomplete="off">
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="card"><div class="body fgrid">
+        <div class="field s4"><label for="category">Tipo</label><select id="category" name="category">{% for c in categories %}<option value="{{ c.value }}" {{ entry.category == c ? 'selected' }}>{{ c.label }}</option>{% endfor %}</select></div>
+        <div class="field s8"><label for="title">A cosa serve</label><input type="text" id="title" name="title" value="{{ entry.title }}" maxlength="160" required placeholder="Es. cPanel sito principale"></div>
+        <div class="field s12"><label for="url">Indirizzo di accesso</label><input type="text" id="url" name="url" value="{{ entry.url }}" maxlength="300" placeholder="https://…"></div>
+        <div class="field s6"><label for="username">Nome utente</label><input type="text" id="username" name="username" value="{{ entry.username }}" maxlength="200" autocomplete="off"></div>
+        <div class="field s6"><label for="secret">{{ new ? 'Password o codice' : 'Nuova password o codice' }}</label><input type="password" id="secret" name="secret" autocomplete="new-password" {{ new ? 'required' }}>{% if not new %}<div class="help">Lascia vuoto per non cambiarla.</div>{% endif %}</div>
+        <div class="field s12"><label for="notes">Note riservate</label><textarea id="notes" name="notes" rows="4" placeholder="{{ new ? 'Es. domande di sicurezza, PIN, scadenze' : 'Scrivi qui solo se vuoi sostituire le note attuali' }}"></textarea>
+            {% if not new %}<div class="field check" style="margin:8px 0 0"><label><input type="checkbox" name="changeNotes" value="1"> Sostituisci le note attuali con questo testo{% if entry.notesCipher is null %} (ora non ce ne sono){% endif %}</label></div>{% endif %}
+        </div>
+    </div></div>
+    <div class="form-foot"><a class="btn" href="{{ path('app_customer_show', {id: entry.customer.id}) }}">Annulla</a><button class="btn primary" type="submit">Salva in cassaforte</button></div>
+</form>
+{% if not new %}<div class="actions" style="margin-top:14px">{{ m.post(path('app_vault_delete', {id: entry.id}), 'Elimina accesso', 'btn danger sm', {}, 'Eliminare questo accesso dalla cassaforte?') }}</div>{% endif %}
+{% endblock %}

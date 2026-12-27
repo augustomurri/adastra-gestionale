@@ -57,6 +57,30 @@
     recalc();
   }
 
+  // Listino: il servizio scelto riempie la prima riga ancora vuota, oppure ne aggiunge una
+  const pick = document.getElementById('service-pick');
+  if (pick) {
+    pick.addEventListener('change', () => {
+      const option = pick.selectedOptions[0];
+      if (!option || !option.value) return;
+      let row = Array.from(tbody.rows).find((r) => field(r, 'description').value.trim() === '' && field(r, 'unitPrice').value.trim() === '');
+      if (!row) {
+        addLine();
+        row = tbody.rows[tbody.rows.length - 1];
+      }
+      const area = field(row, 'description');
+      area.value = option.dataset.description;
+      field(row, 'quantity').value = '1';
+      field(row, 'unit').value = option.dataset.unit || '';
+      field(row, 'unitPrice').value = String(option.dataset.price || '').replace('.', ',');
+      field(row, 'vatRate').value = String(option.dataset.vat || '').replace('.', ',');
+      grow(area);
+      pick.value = '';
+      recalc();
+      field(row, 'quantity').focus();
+    });
+  }
+
   document.getElementById('add-line').addEventListener('click', addLine);
   tbody.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-remove]');

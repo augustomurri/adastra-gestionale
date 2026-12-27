@@ -26,6 +26,28 @@ services:
         arguments:
             $schemaPath: '%kernel.project_dir%/resources/fatturapa/fatturapa_v1.2.2.xsd'
 
+    App\Security\PasswordLink:
+        arguments:
+            $appUrl: '%env(APP_URL)%'
+
+    App\Service\AppMailer:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $appUrl: '%env(APP_URL)%'
+
+    App\Security\Turnstile:
+        arguments:
+            $siteKey: '%env(TURNSTILE_SITE_KEY)%'
+            $secretKey: '%env(TURNSTILE_SECRET_KEY)%'
+
+    App\Service\Vault\VaultCipher:
+        arguments:
+            $key: '%env(VAULT_KEY)%'
+
+    App\Service\ContractFiles:
+        arguments:
+            $dir: '%kernel.project_dir%/storage/contracts'
+
     App\Service\PdfRenderer:
         arguments:
             $projectDir: '%kernel.project_dir%'

@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% block title %}Contratti{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Contratti</h1><div class="sub">Per aggiungerne uno apri la scheda del cliente.</div></div></div>
+<div class="card">
+    {% if contracts %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>Contratto</th><th>Cliente</th><th>Firmato il</th><th>Durata</th><th>Stato</th><th>Documento</th></tr></thead>
+        <tbody>{% for c in contracts %}
+            <tr>
+                <td><a class="title" href="{{ path('app_contract_edit', {id: c.id}) }}">{{ c.title }}</a>{% if c.reference %}<div class="muted small">Rif. {{ c.reference }}</div>{% endif %}</td>
+                <td><a href="{{ path('app_customer_show', {id: c.customer.id}) }}">{{ c.customer.name }}</a></td>
+                <td class="nowrap">{{ c.signedAt|dmy }}</td>
+                <td class="nowrap">{% if c.startDate or c.endDate %}{{ c.startDate|dmy }} → {{ c.endDate ? c.endDate|dmy : 'senza scadenza' }}{% else %}—{% endif %}</td>
+                <td>{% include 'contract/_status.html.twig' %}</td>
+                <td>{% if c.storedFile %}<a href="{{ path('app_contract_file', {id: c.id}) }}" target="_blank" rel="noopener">Apri PDF</a>{% else %}<span class="muted">manca</span>{% endif %}</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty">Nessun contratto registrato.</div>{% endif %}
+</div>
+{% endblock %}

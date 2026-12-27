@@ -21,6 +21,15 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 - Bollo da 2 € segnalato (virtuale, non addebitato al cliente) quando le operazioni senza IVA superano 77,47 €.
 - Il server ricalcola sempre i totali: quelli mostrati dal browser mentre si scrive sono solo un'anteprima.
 
+## Contratti, area clienti, cassaforte
+
+- **Contratti**: dalla scheda del cliente, con stato, date e PDF firmato. I file stanno in `storage/contracts/` (fuori dalla cartella pubblica, non in git): va inclusa nei backup.
+- **Area clienti** (`/area`): un utente collegato a un cliente (`User::customer`) ha il ruolo `ROLE_CUSTOMER` e vede solo preventivi inviati, contratti firmati, fatture emesse e i propri accessi. Gli utenti di Adastra hanno `ROLE_STAFF`. Gli accessi si creano dalla scheda del cliente; il cliente riceve per email un collegamento firmato per scegliere la password.
+- **Cassaforte**: password e note sono cifrate con XChaCha20-Poly1305 (`src/Service/Vault/VaultCipher.php`); la chiave `VAULT_KEY` sta solo in `.env.local`. **Se la chiave si perde le password non sono più leggibili: va conservata anche fuori dal server.** Per vedere una password serve premere «Mostra» e confermare la propria password di accesso (vale 10 minuti); ogni consultazione finisce in `vault_access_log` con utente, IP, data e ora, e genera un avviso (contatore nel menu ed email allo staff).
+- **Listino servizi** (Impostazioni → Listino servizi): voci preimpostate da richiamare nelle righe di preventivi e fatture.
+- **Turnstile**: con `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` in `.env.local` la pagina di accesso richiede la verifica Cloudflare.
+- **Email**: tutte passano da `src/Service/AppMailer.php` e usano `templates/email/base.html.twig`. Per farle partire serve `MAILER_DSN` in `.env.local`.
+
 ## Invio a SDI
 
 L'intermediario è **Aruba Fatturazione Elettronica** (`src/Service/Sdi/ArubaTransport.php`): Aruba firma il file, lo inoltra a SDI e ne riporta gli esiti.

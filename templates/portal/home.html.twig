@@ -1,0 +1,26 @@
+{% extends 'portal/base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Area clienti{% endblock %}
+{% block body %}
+<div class="head"><div><h1>{{ customer.name }}</h1><div class="sub">La tua area riservata Adastra</div></div></div>
+<div class="grid c4">
+    <a class="card stat" href="{{ path('portal_quotes') }}"><div class="label">Preventivi</div><div class="value">{{ quotes|length }}{{ quotes|length == 5 ? '+' }}</div><div class="note">ricevuti</div></a>
+    <a class="card stat" href="{{ path('portal_contracts') }}"><div class="label">Contratti</div><div class="value">{{ contracts|length }}</div><div class="note">firmati</div></a>
+    <a class="card stat" href="{{ path('portal_invoices') }}"><div class="label">Fatture da saldare</div><div class="value">{{ unpaid|length }}</div><div class="note">{{ unpaid ? 'vedi le scadenze' : 'tutto in regola' }}</div></a>
+    <a class="card stat" href="{{ path('portal_vault') }}"><div class="label">Accessi custoditi</div><div class="value">{{ vaultCount }}</div><div class="note">password e codici</div></a>
+</div>
+<div class="grid c2">
+    <section class="card">
+        <header><h2>Ultime fatture</h2><a class="small" href="{{ path('portal_invoices') }}">Vedi tutte</a></header>
+        {% if invoices %}<table class="list"><tbody>{% for i in invoices %}
+            <tr><td class="nowrap"><a class="title" href="{{ path('portal_invoice_pdf', {id: i.id}) }}" target="_blank" rel="noopener">{{ i.creditNote ? 'Nota di credito' : 'Fattura' }} n. {{ i.label }}</a><div class="muted small">{{ i.date|dmy }}</div></td><td>{{ m.invoice_status(i) }}</td><td class="num">{{ i.grossTotal|money }}</td></tr>{% endfor %}
+        </tbody></table>{% else %}<div class="empty">Nessuna fattura.</div>{% endif %}
+    </section>
+    <section class="card">
+        <header><h2>Ultimi preventivi</h2><a class="small" href="{{ path('portal_quotes') }}">Vedi tutti</a></header>
+        {% if quotes %}<table class="list"><tbody>{% for q in quotes %}
+            <tr><td><a class="title" href="{{ path('portal_quote_pdf', {id: q.id}) }}" target="_blank" rel="noopener">Preventivo n. {{ q.label }}</a><div class="muted small">{{ q.date|dmy }}{% if q.subject %} · {{ q.subject }}{% endif %}</div></td><td>{{ m.quote_status(q) }}</td></tr>{% endfor %}
+        </tbody></table>{% else %}<div class="empty">Nessun preventivo.</div>{% endif %}
+    </section>
+</div>
+{% endblock %}

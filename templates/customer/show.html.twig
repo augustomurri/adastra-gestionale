@@ -2,6 +2,7 @@
 {% import '_macros.html.twig' as m %}
 {% block title %}{{ customer.name }}{% endblock %}
 {% block body %}
+{% set confirmMinutes = confirmMinutes|default(10) %}
 <div class="crumb"><a href="{{ path('app_customers') }}">Clienti</a></div>
 <div class="head">
     <div><h1>{{ customer.name }}</h1><div class="sub">{{ customer.type.label }}</div></div>
@@ -31,6 +32,29 @@
                 </tbody>
             </table></div>
             {% else %}<div class="empty">Nessuna fattura.</div>{% endif %}
+        </section>
+        <section class="card">
+            <header><h2>Contratti</h2><a class="btn sm" href="{{ path('app_contract_new', {id: customer.id}) }}">Nuovo contratto</a></header>
+            {% if contracts %}
+            <div class="table-scroll"><table class="list">
+                <thead><tr><th>Contratto</th><th>Firmato il</th><th>Scadenza</th><th>Stato</th><th>Documento</th></tr></thead>
+                <tbody>{% for c in contracts %}
+                    <tr>
+                        <td><a class="title" href="{{ path('app_contract_edit', {id: c.id}) }}">{{ c.title }}</a>{% if c.reference %}<div class="muted small">Rif. {{ c.reference }}</div>{% endif %}</td>
+                        <td class="nowrap">{{ c.signedAt|dmy }}</td>
+                        <td class="nowrap">{{ c.endDate ? c.endDate|dmy : '—' }}</td>
+                        <td>{% include 'contract/_status.html.twig' %}</td>
+                        <td>{% if c.storedFile %}<a href="{{ path('app_contract_file', {id: c.id}) }}" target="_blank" rel="noopener">Apri PDF</a>{% else %}<span class="muted">manca</span>{% endif %}</td>
+                    </tr>{% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<div class="empty">Nessun contratto.</div>{% endif %}
+        </section>
+        <section class="card">
+            <header><h2>Cassaforte</h2><a class="btn sm" href="{{ path('app_vault_new', {id: customer.id}) }}">Nuovo accesso</a></header>
+            {% if vault %}
+                {% include 'vault/_entries.html.twig' with {entries: vault, revealRoute: 'app_vault_reveal', editable: true} %}
+            {% else %}<div class="empty">Nessun accesso custodito per questo cliente.</div>{% endif %}
         </section>
         <section class="card">
             <header><h2>Preventivi</h2></header>
@@ -65,9 +89,32 @@
             </dl>
             {% if customer.notes %}<p class="pre small muted" style="margin:14px 0 0">{{ customer.notes }}</p>{% endif %}
         </div></section>
-        {% if not invoices and not quotes %}
+        <section class="card"><header><h2>Area riservata</h2></header><div class="body">
+            {% if accesses %}
+            <ul class="steps" style="margin-bottom:14px">{% for u in accesses %}
+                <li><span class="dot" style="background:{{ u.active ? 'var(--green)' : 'var(--line-strong)' }}"></span><div style="min-width:0;flex:1">
+                    <strong>{{ u.name }}</strong>{% if not u.active %} <span class="badge">Sospeso</span>{% endif %}<div class="muted small" style="overflow-wrap:anywhere">{{ u.email }}</div>
+                    <div class="actions" style="margin-top:6px">
+                        {{ m.post(path('app_customer_user_invite', {id: u.id}), 'Invia invito', 'btn link sm') }}
+                        {{ m.post(path('app_customer_user_password', {id: u.id}), 'Nuova password', 'btn link sm', {}, 'Generare una nuova password per ' ~ u.email ~ '? Quella attuale smette di funzionare.') }}
+                        {{ m.post(path('app_customer_user_toggle', {id: u.id}), u.active ? 'Sospendi' : 'Riattiva', 'btn link sm') }}
+                        {{ m.post(path('app_customer_user_delete', {id: u.id}), 'Elimina', 'btn link sm', {}, 'Eliminare l\'accesso di ' ~ u.email ~ '?') }}
+                    </div>
+                </div></li>{% endfor %}
+            </ul>
+            {% else %}<p class="muted small">Il cliente non ha ancora un accesso alla sua area riservata, dove vede preventivi, contratti firmati, fatture e i suoi accessi in cassaforte.</p>{% endif %}
+            <form method="post" action="{{ path('app_customer_user_new', {id: customer.id}) }}" class="mini-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+                <input type="text" name="name" placeholder="Nome e cognome" aria-label="Nome e cognome" maxlength="120" value="{{ customer.contactName }}" required>
+                <input type="email" name="email" placeholder="Email" aria-label="Email" value="{{ accesses ? '' : customer.email }}" required>
+                <button class="btn sm" type="submit">Crea accesso</button>
+            </form>
+            <p class="muted small" style="margin:10px 0 0">Il cliente riceve per email il collegamento per scegliere la password.</p>
+        </div></section>
+        {% if not invoices and not quotes and not contracts and not vault %}
         <div class="actions" style="margin-top:14px">{{ m.post(path('app_customer_delete', {id: customer.id}), 'Elimina cliente', 'btn danger sm', {}, 'Eliminare questo cliente?') }}</div>
         {% endif %}
     </aside>
 </div>
 {% endblock %}
+{% block scripts %}{% if vault %}<script src="{{ asset('js/vault.js') }}?v=1"></script>{% endif %}{% endblock %}

@@ -1,0 +1,35 @@
+{# entries, revealRoute, editable (bool), confirmMinutes #}
+<div class="table-scroll" data-vault data-token="{{ csrf_token('action') }}">
+<table class="list">
+    <thead><tr><th>Accesso</th><th>Utente</th><th>Password</th>{% if editable %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for e in entries %}
+        <tr>
+            <td>
+                <span class="title">{{ e.title }}</span>
+                <div class="muted small">{{ e.category.label }}{% if e.url %} · <a href="{{ e.url starts with 'http' ? e.url : 'https://' ~ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.url }}</a>{% endif %}</div>
+            </td>
+            <td>{{ e.username ?? '—' }}</td>
+            <td>
+                <div class="secret" data-entry data-url="{{ path(revealRoute, {id: e.id}) }}" data-title="{{ e.title }}">
+                    <span class="dots" data-dots aria-hidden="true">••••••••</span>
+                    <code data-value hidden></code>
+                    <button type="button" class="btn sm" data-show>Mostra</button>
+                    <button type="button" class="btn sm" data-copy hidden>Copia</button>
+                    <span class="timer" data-timer hidden></span>
+                </div>
+                <div class="secret-notes" data-notes hidden></div>
+            </td>
+            {% if editable %}<td class="num"><a class="btn link sm" href="{{ path('app_vault_edit', {id: e.id}) }}">Modifica</a></td>{% endif %}
+        </tr>{% endfor %}
+    </tbody>
+</table>
+</div>
+<dialog class="ask" id="vault-ask">
+    <form method="dialog">
+        <h2>Conferma la tua password</h2>
+        <p class="muted small">Per mostrare una password custodita serve la password con cui accedi. La conferma vale {{ confirmMinutes }} minuti. Ogni consultazione viene registrata con data, ora e indirizzo IP.</p>
+        <div class="flash error" data-error hidden></div>
+        <div class="field"><label for="vault-password">La tua password di accesso</label><input type="password" id="vault-password" autocomplete="current-password" required></div>
+        <div class="form-foot"><button type="button" class="btn" data-cancel>Annulla</button><button type="submit" class="btn primary">Mostra</button></div>
+    </form>
+</dialog>

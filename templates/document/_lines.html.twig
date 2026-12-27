@@ -19,6 +19,20 @@
     </tr>
 {% endmacro %}
 
+{% if services|default([]) %}
+<div class="pick">
+    <label for="service-pick" style="margin:0">Aggiungi dal listino</label>
+    <select id="service-pick" aria-label="Servizio del listino">
+        <option value="">Scegli un servizio…</option>
+        {% for cat, group in services|group_by_category %}
+            {% if cat %}<optgroup label="{{ cat }}">{% endif %}
+            {% for s in group %}<option value="{{ s.id }}" data-description="{{ s.description }}" data-unit="{{ s.unit }}" data-price="{{ s.unitPrice|qty }}" data-vat="{{ s.vatRate|qty }}">{{ s.name }} · {{ s.unitPrice|price }}</option>{% endfor %}
+            {% if cat %}</optgroup>{% endif %}
+        {% endfor %}
+    </select>
+    <span class="muted small">La riga si compila da sola e resta modificabile.</span>
+</div>
+{% endif %}
 <div class="table-scroll">
     <table class="lines" id="lines">
         <colgroup><col><col style="width:84px"><col style="width:84px"><col style="width:120px"><col style="width:84px"><col style="width:96px"><col style="width:120px"><col style="width:36px"></colgroup>

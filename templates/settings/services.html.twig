@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% block title %}Listino servizi{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+<div class="card">
+    <header><h2>Servizi preimpostati</h2><a class="btn sm" href="{{ path('app_settings_service_new') }}">Nuovo servizio</a></header>
+    {% if services %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>Servizio</th><th>Categoria</th><th>U.M.</th><th class="num">Prezzo</th><th class="num">IVA</th><th>Stato</th></tr></thead>
+        <tbody>{% for s in services %}
+            <tr>
+                <td><a class="title" href="{{ path('app_settings_service_edit', {id: s.id}) }}">{{ s.name }}</a>{% if s.description != s.name %}<div class="muted small pre">{{ s.description|length > 140 ? s.description|slice(0, 140) ~ '…' : s.description }}</div>{% endif %}</td>
+                <td>{{ s.category ?? '—' }}</td>
+                <td>{{ s.unit ?? '—' }}</td>
+                <td class="num">{{ s.unitPrice|price }}</td>
+                <td class="num">{{ s.vatRate|qty }}%</td>
+                <td>{% if s.active %}<span class="badge green">In uso</span>{% else %}<span class="badge">Nascosto</span>{% endif %}</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<div class="empty"><p>Il listino è vuoto.</p><a class="btn primary" href="{{ path('app_settings_service_new') }}">Aggiungi il primo servizio</a></div>{% endif %}
+</div>
+<p class="muted small" style="margin-top:12px">Nel preventivo e nella fattura scegli un servizio dall'elenco «Aggiungi dal listino»: la riga si compila con descrizione, prezzo e IVA, e resta modificabile.</p>
+{% endblock %}
