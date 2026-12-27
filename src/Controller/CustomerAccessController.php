@@ -33,8 +33,12 @@ class CustomerAccessController extends StaffController
         $name = (string) self::text($request, 'name', 120);
         if ($name === '' || $email === '' || count($validator->validate($email, new Email())) > 0) {
             $this->addFlash('error', 'Indica nome ed email validi per l\'accesso del cliente.');
-        } elseif ($this->em->getRepository(User::class)->findOneBy(['email' => $email])) {
-            $this->addFlash('error', 'Esiste già un utente con l\'email '.$email.'.');
+        } elseif ($existing = $this->em->getRepository(User::class)->findOneBy(['email' => $email])) {
+            $this->addFlash('error', match (true) {
+                $existing->isStaff() => sprintf('%s è l\'email con cui «%s» entra nel gestionale come personale di Adastra: la stessa email non può aprire anche un\'area clienti. Per questo cliente usa un\'altra email.', $email, $existing->getName()),
+                $existing->getCustomer() === $customer => 'Questo cliente ha già un accesso con l\'email '.$email.': usa «Invia invito» o «Nuova password» qui sotto.',
+                default => sprintf('L\'email %s è già l\'accesso del cliente «%s»: ogni email apre una sola area riservata.', $email, $existing->getCustomer()?->name),
+            });
         } else {
             $user = (new User())->setEmail($email)->setName($name)->setCustomer($customer);
             $password = $this->newPassword($user);
