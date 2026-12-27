@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Customer;
 use App\Entity\Invoice;
+use App\Entity\Payment;
 use App\Entity\Quote;
 use App\Enum\DocumentType;
 use App\Enum\InvoiceStatus;
@@ -16,9 +17,11 @@ use App\Service\CompanyProvider;
 use App\Service\DocumentFormHandler;
 use App\Service\FatturaPaXmlBuilder;
 use App\Service\InvoiceWorkflow;
+use App\Service\Payments;
 use App\Service\PdfRenderer;
 use App\Service\Sdi\SdiTransportInterface;
 use App\Service\TotalsCalculator;
+use App\Util\Money;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -38,8 +41,14 @@ class InvoiceController extends AbstractController
     ) {
     }
 
+    #[Route('/note-di-credito', name: 'app_credit_notes')]
+    public function creditNotes(Request $request, InvoiceRepository $repo): Response
+    {
+        return $this->index($request, $repo, DocumentType::CreditNote);
+    }
+
     #[Route('', name: 'app_invoices')]
-    public function index(Request $request, InvoiceRepository $repo): Response
+    public function index(Request $request, InvoiceRepository $repo, DocumentType $type = DocumentType::Invoice): Response
     {
         $q = trim((string) $request->query->get('q'));
         $filter = (string) $request->query->get('filtro');
@@ -48,7 +57,8 @@ class InvoiceController extends AbstractController
         // Le bozze (senza numero) in cima, poi dalla più recente
         $qb = $repo->createQueryBuilder('d')->join('d.customer', 'c')->addSelect('c')
             ->addSelect('CASE WHEN d.number IS NULL THEN 1 ELSE 0 END AS HIDDEN isDraft')
-            ->orderBy('isDraft', 'DESC')->addOrderBy('d.year', 'DESC')->addOrderBy('d.number', 'DESC')->addOrderBy('d.id', 'DESC');
+            ->orderBy('isDraft', 'DESC')->addOrderBy('d.year', 'DESC')->addOrderBy('d.number', 'DESC')->addOrderBy('d.id', 'DESC')
+            ->andWhere('d.type = :type')->setParameter('type', $type);
         if ($q !== '') {
             $qb->andWhere('c.name LIKE :q OR d.subject LIKE :q OR d.number = :n OR d.cig LIKE :q')
                 ->setParameter('q', '%'.addcslashes($q, '%_').'%')->setParameter('n', (int) $q);
@@ -63,6 +73,7 @@ class InvoiceController extends AbstractController
             'scadute' => $qb->andWhere('d.status = :st AND d.paidAt IS NULL AND d.type = :t AND d.dueDate < :today')
                 ->setParameter('st', InvoiceStatus::Issued)->setParameter('t', DocumentType::Invoice)->setParameter('today', new \DateTimeImmutable('today')),
             'pagate' => $qb->andWhere('d.paidAt IS NOT NULL'),
+            'parziali' => $qb->andWhere('d.status = :st AND d.paidAt IS NULL AND d.settledAmount > 0')->setParameter('st', InvoiceStatus::Issued),
             'da-inviare' => $qb->andWhere('d.status = :st AND d.sdiStatus IN (:sdi)')
                 ->setParameter('st', InvoiceStatus::Issued)->setParameter('sdi', [SdiStatus::None, SdiStatus::Rejected, SdiStatus::Error]),
             default => null,
@@ -75,14 +86,14 @@ class InvoiceController extends AbstractController
                 $sign = $i->isCreditNote() ? '-1' : '1';
                 $net = bcadd($net, bcmul($i->netTotal, $sign, 2), 2);
                 if (!$i->isPaid() && !$i->isCreditNote()) {
-                    $due = bcadd($due, $i->amountDue, 2);
+                    $due = bcadd($due, $i->residual(), 2);
                 }
             }
         }
 
-        return $this->render('invoice/index.html.twig', [
+        return $this->render($type === DocumentType::CreditNote ? 'invoice/credit_notes.html.twig' : 'invoice/index.html.twig', [
             'invoices' => $invoices, 'q' => $q, 'filter' => $filter, 'year' => $year, 'net' => $net, 'due' => $due,
-            'years' => array_column($repo->createQueryBuilder('d')->select('DISTINCT d.year')->orderBy('d.year', 'DESC')->getQuery()->getScalarResult(), 'year'),
+            'years' => array_column($repo->createQueryBuilder('d')->select('DISTINCT d.year')->where('d.type = :type')->setParameter('type', $type)->orderBy('d.year', 'DESC')->getQuery()->getScalarResult(), 'year'),
         ]);
     }
 
@@ -110,7 +121,8 @@ class InvoiceController extends AbstractController
             'problems' => $invoice->isDraft() ? $this->workflow->problems($invoice) : [],
             'sdiConfigured' => $this->transport->isConfigured(),
             'sdiProvider' => $this->transport->name(),
-            'creditNotes' => $this->em->getRepository(Invoice::class)->findBy(['relatedInvoice' => $invoice]),
+            'creditNotes' => $invoice->getCreditNotes(),
+            'methods' => PaymentMethod::cases(),
         ]);
     }
 
@@ -201,24 +213,39 @@ class InvoiceController extends AbstractController
         return $this->redirectToRoute('app_invoice_show', ['id' => $invoice->getId()]);
     }
 
-    #[Route('/{id<\d+>}/incasso', name: 'app_invoice_paid', methods: ['POST'])]
-    public function paid(Invoice $invoice, Request $request): Response
+    #[Route('/{id<\d+>}/pagamento', name: 'app_invoice_payment', methods: ['POST'])]
+    public function payment(Invoice $invoice, Request $request, Payments $payments): Response
     {
         $this->checkToken($request);
-        if ($invoice->isDraft()) {
-            throw $this->createNotFoundException();
+        $r = $request->request;
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $r->getString('date'));
+        try {
+            if (!$date) {
+                throw new \DomainException('Indica la data del pagamento.');
+            }
+            $payment = $payments->register(
+                $invoice, Money::parse($r->getString('amount'), 2), $date,
+                PaymentMethod::tryFrom($r->getString('method')) ?? $invoice->paymentMethod,
+                mb_substr(trim($r->getString('transactionId')), 0, 100) ?: null, trim($r->getString('notes')) ?: null, $this->getUser()?->getName(),
+            );
+            $this->addFlash('success', sprintf('Pagamento di %s € registrato. %s', number_format((float) $payment->amount, 2, ',', '.'),
+                $invoice->isPaid() ? 'La fattura è saldata.' : 'Restano da incassare '.number_format((float) $invoice->residual(), 2, ',', '.').' €.'));
+        } catch (\DomainException $e) {
+            $this->addFlash('error', $e->getMessage());
         }
-        if ($request->request->has('undo')) {
-            $invoice->paidAt = null;
-            $this->addFlash('success', 'Incasso annullato.');
-        } else {
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $request->request->getString('paidAt')) ?: new \DateTimeImmutable('today');
-            $invoice->paidAt = $date;
-            $this->addFlash('success', 'Fattura segnata come incassata il '.$date->format('d/m/Y').'.');
-        }
-        $this->em->flush();
 
         return $this->redirectToRoute('app_invoice_show', ['id' => $invoice->getId()]);
+    }
+
+    #[Route('/pagamenti/{id<\d+>}/elimina', name: 'app_payment_delete', methods: ['POST'])]
+    public function paymentDelete(Payment $payment, Request $request, Payments $payments): Response
+    {
+        $this->checkToken($request);
+        $id = $payment->invoice->getId();
+        $payments->remove($payment);
+        $this->addFlash('success', 'Pagamento eliminato.');
+
+        return $this->redirectToRoute('app_invoice_show', ['id' => $id]);
     }
 
     #[Route('/{id<\d+>}/nota-di-credito', name: 'app_invoice_credit_note', methods: ['POST'])]

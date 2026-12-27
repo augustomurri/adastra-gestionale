@@ -9,6 +9,7 @@ use App\Entity\Customer;
 use App\Entity\Expense;
 use App\Entity\ExpenseCategory;
 use App\Entity\Invoice;
+use App\Entity\Payment;
 use App\Entity\Quote;
 use App\Entity\Service;
 use App\Entity\User;
@@ -16,11 +17,13 @@ use App\Enum\ContractStatus;
 use App\Enum\CustomerType;
 use App\Enum\DocumentType;
 use App\Enum\InvoiceStatus;
+use App\Enum\PaymentMethod;
 use App\Enum\QuoteStatus;
 use App\Service\CompanyProvider;
 use App\Service\DocumentFormHandler;
 use App\Service\InvoiceWorkflow;
 use App\Service\Numbering;
+use App\Service\Payments;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -52,6 +55,7 @@ class McpTools
     /** @var array<string, array{0: string, 1: array, 2: string, 3: string}>|null nome => [descrizione, proprietà, tipo, metodo] */
     private ?array $registry = null;
     private string $appUrl;
+    private ?User $actor = null;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -60,6 +64,7 @@ class McpTools
         private InvoiceWorkflow $workflow,
         private Numbering $numbering,
         private ValidatorInterface $validator,
+        private Payments $payments,
         string $appUrl,
     ) {
         $this->appUrl = rtrim($appUrl, '/');
@@ -89,6 +94,8 @@ class McpTools
     /** @return array<string, mixed> */
     public function call(string $name, array $args, User $user): array
     {
+        $this->actor = $user;
+
         return $this->{$this->registry()[$name][3]}($args, $user);
     }
 
@@ -139,7 +146,9 @@ class McpTools
             'update_invoice_draft' => ['Modifica una bozza di fattura (o una fattura scartata da SDI): cambia solo i campi indicati. Se indichi lines, sostituiscono tutte le righe.', ['invoice_id' => $int('Identificativo della fattura.'), 'customer_id' => $int('Cliente.')] + $docCommon + ['due_date' => $date('Scadenza.'), 'payment_method' => ['type' => 'string', 'enum' => ['MP05', 'MP12', 'MP01', 'MP02', 'MP08', 'MP19', 'MP23']], 'cig' => $str('CIG.'), 'cup' => $str('CUP.'), 'order_number' => $str('Numero ordine.')], 'write', 'updateInvoice', ['invoice_id']],
             'issue_invoice' => ['EMETTE una bozza: assegna il numero progressivo e la rende definitiva e non più modificabile. Non si può annullare (serve una nota di credito). Usalo solo se l\'utente lo chiede espressamente per quella fattura.', ['invoice_id' => $int('Identificativo della bozza.')], 'final', 'issueInvoice', ['invoice_id']],
             'send_invoice_to_sdi' => ['Invia una fattura emessa al Sistema di Interscambio tramite l\'intermediario. È un invio fiscale reale: solo su richiesta espressa dell\'utente.', ['invoice_id' => $int('Identificativo della fattura emessa.')], 'final', 'sendInvoice', ['invoice_id']],
-            'mark_invoice_paid' => ['Registra l\'incasso di una fattura emessa, oppure lo annulla.', ['invoice_id' => $int('Identificativo della fattura.'), 'paid_on' => $date('Data dell\'incasso; predefinita oggi.'), 'undo' => ['type' => 'boolean', 'description' => 'true per annullare l\'incasso registrato.']], 'write', 'markPaid', ['invoice_id']],
+            'register_payment' => ['Registra un incasso su una fattura emessa: anche parziale (acconto). Se manca amount registra tutto quello che resta da incassare.', ['invoice_id' => $int('Identificativo della fattura.'), 'amount' => ['type' => 'number', 'description' => 'Importo incassato in euro; predefinito il residuo.'], 'paid_on' => $date('Data del pagamento; predefinita oggi.'), 'method' => ['type' => 'string', 'enum' => ['MP05', 'MP12', 'MP01', 'MP02', 'MP08', 'MP19', 'MP23'], 'description' => 'Predefinito quello della fattura.'], 'transaction_id' => $str('Identificativo della transazione (CRO/TRN, numero assegno…).'), 'notes' => $str('Note.')], 'write', 'registerPayment', ['invoice_id']],
+            'list_payments' => ['Storico dei pagamenti ricevuti in un periodo.', ['from' => $date('Dal; predefinito 1 gennaio dell\'anno in corso.'), 'to' => $date('Al; predefinito 31 dicembre.'), 'invoice_id' => $int('Solo di questa fattura.')], 'read', 'listPayments', []],
+            'create_credit_note' => ['Crea la BOZZA di una nota di credito che storna per intero una fattura emessa. Per uno storno parziale modifica le righe con update_invoice_draft. Diventa definitiva con issue_invoice e si invia a SDI come una fattura.', ['invoice_id' => $int('Fattura da stornare.')], 'write', 'createCreditNote', ['invoice_id']],
 
             'list_contracts' => ['Elenco dei contratti.', ['customer_id' => $int('Solo di questo cliente.')], 'read', 'listContracts', []],
             'create_contract' => ['Registra un contratto per un cliente. Il PDF firmato si allega dal gestionale.', ['customer_id' => $int('Cliente.'), 'title' => $str('Titolo.'), 'reference' => $str('Riferimento interno.'), 'status' => ['type' => 'string', 'enum' => ['bozza', 'firmato', 'concluso'], 'description' => 'Predefinito bozza. Il cliente vede solo firmati e conclusi.'], 'signed_on' => $date('Data della firma (obbligatoria se non è in bozza).'), 'start_date' => $date('Inizio.'), 'end_date' => $date('Scadenza.'), 'notes' => $str('Note interne.')], 'write', 'createContract', ['customer_id', 'title']],
@@ -198,8 +207,8 @@ class McpTools
         $db = $this->em->getConnection();
         $issued = InvoiceStatus::Issued->value;
         $credit = DocumentType::CreditNote->value;
-        $open = $db->fetchAssociative('SELECT COUNT(*) n, COALESCE(SUM(amount_due), 0) total FROM invoice WHERE status = ? AND type <> ? AND paid_at IS NULL', [$issued, $credit]);
-        $overdue = $db->fetchAssociative('SELECT COUNT(*) n, COALESCE(SUM(amount_due), 0) total FROM invoice WHERE status = ? AND type <> ? AND paid_at IS NULL AND due_date < CURDATE()', [$issued, $credit]);
+        $open = $db->fetchAssociative('SELECT COUNT(*) n, COALESCE(SUM(amount_due - settled_amount), 0) total FROM invoice WHERE status = ? AND type <> ? AND paid_at IS NULL', [$issued, $credit]);
+        $overdue = $db->fetchAssociative('SELECT COUNT(*) n, COALESCE(SUM(amount_due - settled_amount), 0) total FROM invoice WHERE status = ? AND type <> ? AND paid_at IS NULL AND due_date < CURDATE()', [$issued, $credit]);
 
         return [
             'year' => $year,
@@ -450,16 +459,50 @@ class McpTools
         return $this->invoice($invoice, false);
     }
 
-    private function markPaid(array $a): array
+    private function registerPayment(array $a): array
     {
         $invoice = $this->find(Invoice::class, $a['invoice_id'] ?? 0, 'fattura');
-        if ($invoice->isDraft()) {
-            throw new \DomainException('Una bozza non si può incassare: prima va emessa.');
-        }
-        $invoice->paidAt = !empty($a['undo']) ? null : ($this->date($a['paid_on'] ?? null, 'paid_on') ?? new \DateTimeImmutable('today'));
-        $this->em->flush();
+        $this->payments->register(
+            $invoice, isset($a['amount']) ? $this->money($a['amount'], 2) : $invoice->residual(),
+            $this->date($a['paid_on'] ?? null, 'paid_on') ?? new \DateTimeImmutable('today'),
+            isset($a['method']) ? (PaymentMethod::tryFrom((string) $a['method']) ?? throw new \InvalidArgumentException('Metodo di pagamento non valido.')) : $invoice->paymentMethod,
+            mb_substr(trim((string) ($a['transaction_id'] ?? '')), 0, 100) ?: null, trim((string) ($a['notes'] ?? '')) ?: null, $this->actor?->getName().' (assistente AI)',
+        );
 
         return $this->invoice($invoice, false);
+    }
+
+    private function listPayments(array $a): array
+    {
+        $from = $this->date($a['from'] ?? null, 'from') ?? new \DateTimeImmutable('first day of january this year');
+        $to = $this->date($a['to'] ?? null, 'to') ?? new \DateTimeImmutable('last day of december this year');
+        $qb = $this->em->createQueryBuilder()->select('p', 'i', 'c')->from(Payment::class, 'p')->join('p.invoice', 'i')->join('i.customer', 'c')
+            ->where('p.date BETWEEN :f AND :t')->setParameter('f', $from)->setParameter('t', $to)->orderBy('p.date', 'DESC')->setMaxResults(500);
+        if (!empty($a['invoice_id'])) {
+            $qb->andWhere('p.invoice = :i')->setParameter('i', (int) $a['invoice_id']);
+        }
+        $total = '0.00';
+        $rows = [];
+        foreach ($qb->getQuery()->getResult() as $p) {
+            $total = bcadd($total, $p->amount, 2);
+            $rows[] = ['date' => $p->date->format('Y-m-d'), 'amount' => $p->amount, 'method' => $p->method->label(), 'transaction_id' => $p->transactionId, 'notes' => $p->notes,
+                'invoice' => ['id' => $p->invoice->getId(), 'number' => $p->invoice->label()], 'customer' => $p->invoice->customer->name];
+        }
+
+        return ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'total' => $total, 'payments' => $rows];
+    }
+
+    private function createCreditNote(array $a): array
+    {
+        $source = $this->find(Invoice::class, $a['invoice_id'] ?? 0, 'fattura');
+        if ($source->isDraft() || $source->isCreditNote()) {
+            throw new \DomainException('La nota di credito si crea solo da una fattura emessa.');
+        }
+        $note = $this->workflow->creditNote($source);
+        $this->em->persist($note);
+        $this->em->flush();
+
+        return $this->invoice($note, true);
     }
 
     // ---- contratti e spese
@@ -688,9 +731,9 @@ class McpTools
     private function invoice(Invoice $i, bool $full): array
     {
         $data = [
-            'id' => $i->getId(), 'number' => $i->label(), 'kind' => $i->isCreditNote() ? 'nota_di_credito' : 'fattura', 'status' => $i->isDraft() ? 'bozza' : 'emessa',
+            'id' => $i->getId(), 'number' => $i->label(), 'kind' => $i->isCreditNote() ? 'nota_di_credito' : 'fattura', 'credits_invoice_id' => $i->relatedInvoice?->getId(), 'status' => $i->isDraft() ? 'bozza' : 'emessa',
             'date' => $i->date?->format('Y-m-d'), 'customer' => ['id' => $i->customer->getId(), 'name' => $i->customer->name], 'subject' => $i->subject,
-            'net_total' => $i->netTotal, 'vat_total' => $i->vatTotal, 'gross_total' => $i->grossTotal, 'amount_due' => $i->amountDue,
+            'net_total' => $i->netTotal, 'vat_total' => $i->vatTotal, 'gross_total' => $i->grossTotal, 'amount_due' => $i->amountDue, 'paid' => $i->paidTotal(), 'credited' => $i->creditedTotal(), 'residual' => $i->isDraft() ? null : $i->residual(),
             'due_date' => $i->dueDate?->format('Y-m-d'), 'paid_on' => $i->paidAt?->format('Y-m-d'), 'overdue' => $i->isOverdue(),
             'sdi_status' => $i->isDraft() ? null : $i->sdiStatus->value, 'sdi_message' => $i->sdiMessage,
             'url' => $this->appUrl.'/fatture/'.$i->getId(), 'pdf_url' => $this->appUrl.'/fatture/'.$i->getId().'/pdf',

@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as m %}
+{% block title %}Note di credito{% endblock %}
+{% block body %}
+<div class="head">
+    <div><h1>Note di credito</h1><div class="sub">Si creano dalla fattura da stornare, con «Nota di credito». Si inviano a SDI come le fatture.</div></div>
+    <div class="actions"><a class="btn" href="{{ path('app_invoices') }}">Vai alle fatture</a></div>
+</div>
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Cerca per cliente, oggetto, numero…" aria-label="Cerca note di credito">
+    {% if years|length > 1 %}<select name="anno" aria-label="Anno" style="width:auto" onchange="this.form.submit()"><option value="">Tutti gli anni</option>{% for y in years %}<option {{ year == y ? 'selected' }}>{{ y }}</option>{% endfor %}</select>{% endif %}
+    <button class="btn" type="submit">Cerca</button>
+</form>
+<div class="card">
+    {% if invoices %}
+    <div class="table-scroll"><table class="list">
+        <thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th>Fattura stornata</th><th>Stato</th><th>SDI</th><th class="num">Imponibile</th><th class="num">Totale</th></tr></thead>
+        <tbody>
+        {% for d in invoices %}
+            <tr>
+                <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: d.id}) }}">{{ d.number ? d.label : 'Bozza' }}</a></td>
+                <td class="nowrap">{{ d.date|dmy }}</td>
+                <td>{{ d.customer.name }}</td>
+                <td class="nowrap">{% if d.relatedInvoice %}<a href="{{ path('app_invoice_show', {id: d.relatedInvoice.id}) }}">n. {{ d.relatedInvoice.label }}</a> del {{ d.relatedInvoice.date|dmy }}{% endif %}</td>
+                <td>{{ m.invoice_status(d) }}</td>
+                <td>{{ m.sdi_status(d) }}</td>
+                <td class="num">−{{ d.netTotal|money }}</td>
+                <td class="num">−{{ d.grossTotal|money }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="6">Emesse in elenco</td><td class="num">{{ net|money }}</td><td></td></tr></tfoot>
+    </table></div>
+    {% else %}
+    <div class="empty"><p>{{ q or year ? 'Nessuna nota di credito con questi filtri.' : 'Non ci sono note di credito.' }}</p></div>
+    {% endif %}
+</div>
+{% endblock %}

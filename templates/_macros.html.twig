@@ -9,8 +9,12 @@
         <span class="badge">Bozza</span>
     {%- elseif i.creditNote -%}
         <span class="badge">Emessa</span>
+    {%- elseif i.cancelled -%}
+        <span class="badge">Stornata</span>
     {%- elseif i.paid -%}
         <span class="badge green">Incassata</span>
+    {%- elseif i.settledAmount > 0 and not i.overdue -%}
+        <span class="badge blue">Pagata in parte</span>
     {%- elseif i.overdue -%}
         <span class="badge red">Scaduta</span>
     {%- else -%}

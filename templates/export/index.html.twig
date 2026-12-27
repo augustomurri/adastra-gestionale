@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% block title %}Esporta documenti{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Esporta documenti</h1><div class="sub">Un unico file ZIP con i documenti di un periodo, da consegnare al commercialista.</div></div></div>
+<form method="post" class="card">
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <header><h2>Che cosa esportare</h2></header>
+    <div class="body">
+        {% for key, t in types %}
+        <div class="field check"><label><input type="checkbox" name="types[]" value="{{ key }}" {{ key in chosen ? 'checked' }}> <span>{{ t[0] }} <span class="muted" style="font-weight:400">· {{ t[1] }}</span></span></label></div>
+        {% endfor %}
+        <div class="field check" style="margin-top:18px"><label><input type="checkbox" name="xml" value="1" {{ withXml ? 'checked' }}> <span>Aggiungi i file XML della fattura elettronica <span class="muted" style="font-weight:400">· per fatture e note di credito</span></span></label></div>
+        <div class="fgrid" style="margin-top:18px">
+            <div class="field s3"><label for="from">Dal</label><input type="date" id="from" name="from" required value="{{ from|date('Y-m-d') }}"></div>
+            <div class="field s3"><label for="to">Al</label><input type="date" id="to" name="to" required value="{{ to|date('Y-m-d') }}"></div>
+        </div>
+        <p class="muted small">Fatture, note di credito e preventivi si scelgono per data del documento (solo quelli emessi); le spese per data della spesa; i pagamenti per data di incasso. Con molti documenti la preparazione può richiedere qualche decina di secondi.</p>
+        <div class="form-foot" style="justify-content:flex-start"><button class="btn primary" type="submit">Genera lo ZIP</button></div>
+    </div>
+</form>
+{% endblock %}

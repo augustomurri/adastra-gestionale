@@ -40,6 +40,10 @@ class Invoice extends AbstractDocument
     #[ORM\Column(type: 'decimal', precision: 14, scale: 2)]
     public string $amountDue = '0.00';
 
+    /** Quanto è già stato coperto: incassi registrati più note di credito emesse. Lo aggiorna il servizio Payments. */
+    #[ORM\Column(type: 'decimal', precision: 14, scale: 2, options: ['default' => '0.00'])]
+    public string $settledAmount = '0.00';
+
     #[ORM\Column(length: 15, nullable: true)]
     #[Assert\Length(max: 15)]
     public ?string $cig = null;
@@ -64,7 +68,7 @@ class Invoice extends AbstractDocument
     public ?Quote $quote = null;
 
     /** Per una nota di credito: la fattura stornata. */
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'creditNotes')]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     public ?Invoice $relatedInvoice = null;
 
@@ -105,10 +109,49 @@ class Invoice extends AbstractDocument
     #[Assert\Count(min: 1, minMessage: 'Aggiungi almeno una riga.')]
     private Collection $lines;
 
+    /** @var Collection<int, Payment> */
+    #[ORM\OneToMany(targetEntity: Payment::class, mappedBy: 'invoice')]
+    #[ORM\OrderBy(['date' => 'ASC', 'id' => 'ASC'])]
+    private Collection $payments;
+
+    /** @var Collection<int, Invoice> note di credito che stornano questa fattura */
+    #[ORM\OneToMany(targetEntity: Invoice::class, mappedBy: 'relatedInvoice')]
+    private Collection $creditNotes;
+
     public function __construct()
     {
         parent::__construct();
         $this->lines = new ArrayCollection();
+        $this->payments = new ArrayCollection();
+        $this->creditNotes = new ArrayCollection();
+    }
+
+    public function getPayments(): Collection { return $this->payments; }
+    public function getCreditNotes(): Collection { return $this->creditNotes; }
+
+    public function paidTotal(): string
+    {
+        return array_reduce($this->payments->toArray(), fn (string $c, Payment $p) => bcadd($c, $p->amount, 2), '0.00');
+    }
+
+    /** Totale delle note di credito emesse (le bozze non contano). */
+    public function creditedTotal(): string
+    {
+        return array_reduce($this->creditNotes->toArray(), fn (string $c, Invoice $n) => $n->isDraft() ? $c : bcadd($c, $n->amountDue, 2), '0.00');
+    }
+
+    /** Quanto resta da incassare. */
+    public function residual(): string
+    {
+        $left = bcsub($this->amountDue, $this->settledAmount, 2);
+
+        return bccomp($left, '0', 2) > 0 ? $left : '0.00';
+    }
+
+    /** Stornata per intero da note di credito, senza che sia stato incassato nulla. */
+    public function isCancelled(): bool
+    {
+        return !$this->isDraft() && $this->payments->isEmpty() && bccomp($this->amountDue, '0', 2) > 0 && bccomp($this->creditedTotal(), $this->amountDue, 2) >= 0;
     }
 
     public function getLines(): Collection { return $this->lines; }

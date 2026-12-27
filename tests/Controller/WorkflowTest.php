@@ -199,9 +199,22 @@ class WorkflowTest extends WebTestCase
         self::assertSame(SdiStatus::Delivered, $this->em->find(Invoice::class, $id)->sdiStatus);
 
         // Incasso
-        $this->client->request('POST', "/fatture/$id/incasso", ['_token' => $token, 'paidAt' => date('Y-m-d')]);
+        $this->client->request('POST', "/fatture/$id/pagamento", ['_token' => $token, 'amount' => '1.000,00', 'date' => date('Y-m-d'), 'method' => 'MP05', 'transactionId' => 'TRN123', 'notes' => 'acconto']);
+        $this->em->clear();
+        $partial = $this->em->find(Invoice::class, $id);
+        self::assertFalse($partial->isPaid());
+        self::assertSame('2550.00', $partial->residual());
+        $this->client->request('POST', "/fatture/$id/pagamento", ['_token' => $token, 'amount' => '9999', 'date' => date('Y-m-d')]);
+        $this->em->clear();
+        self::assertCount(1, $this->em->find(Invoice::class, $id)->getPayments(), 'oltre il residuo: rifiutato');
+        $this->client->request('POST', "/fatture/$id/pagamento", ['_token' => $token, 'amount' => '2550', 'date' => date('Y-m-d'), 'method' => 'MP08']);
         $this->em->clear();
         self::assertTrue($this->em->find(Invoice::class, $id)->isPaid());
+        $this->client->request('GET', '/pagamenti');
+        self::assertSelectorTextContains('tbody', 'TRN123');
+        self::assertSelectorTextContains('tfoot', '3.550,00');
+        $this->client->request('GET', '/pagamenti/esporta.csv');
+        self::assertStringContainsString('TRN123;acconto;1000,00', $this->client->getResponse()->getContent());
 
         // Nota di credito: prende il numero successivo
         $this->client->request('POST', "/fatture/$id/nota-di-credito", ['_token' => $token]);
@@ -216,6 +229,34 @@ class WorkflowTest extends WebTestCase
         self::assertStringContainsString('<TipoDocumento>TD04</TipoDocumento>', $xml);
         self::assertStringContainsString('<DatiFattureCollegate>', $xml);
         self::assertSame([], static::getContainer()->get(FatturaPaXmlBuilder::class)->validate($xml));
+        $this->client->request('GET', '/fatture/note-di-credito');
+        self::assertSelectorTextContains('tbody', 'n. 1/');
+        $this->client->request('GET', '/fatture');
+        self::assertCount(1, $this->client->getCrawler()->filter('table.list tbody tr'), 'le note di credito hanno il loro elenco');
+
+        // Esportazione di gruppo
+        $crawler = $this->client->request('GET', '/utilita/esporta');
+        $this->client->request('POST', '/utilita/esporta', ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'types' => ['fatture', 'note', 'preventivi', 'spese', 'pagamenti', 'clienti'], 'xml' => '1', 'from' => date('Y-01-01'), 'to' => date('Y-12-31')]);
+        self::assertResponseIsSuccessful();
+        $zip = new \ZipArchive();
+        $archive = tempnam(sys_get_temp_dir(), 'zip');
+        file_put_contents($archive, $this->client->getInternalResponse()->getContent());
+        self::assertTrue($zip->open($archive));
+        $names = [];
+        for ($k = 0; $k < $zip->numFiles; ++$k) {
+            $names[] = $zip->getNameIndex($k);
+        }
+        self::assertCount(1, preg_grep('#^fatture/Fattura_\d{4}_0001_.+\.pdf$#', $names));
+        self::assertCount(1, preg_grep('#^note-di-credito/Nota_di_credito_\d{4}_0002_.+\.pdf$#', $names));
+        self::assertCount(1, preg_grep('#^fatture/xml/.+\.xml$#', $names));
+        self::assertCount(1, preg_grep('#^preventivi/Preventivo_.+\.pdf$#', $names));
+        foreach (['fatture/elenco.csv', 'spese/elenco.csv', 'pagamenti.csv', 'clienti.csv', 'LEGGIMI.txt'] as $expected) {
+            self::assertContains($expected, $names);
+        }
+        self::assertStringStartsWith('%PDF', $zip->getFromName(current(preg_grep('#^fatture/Fattura_#', $names))));
+        self::assertStringContainsString('TRN123', $zip->getFromName('pagamenti.csv'));
+        $this->client->request('POST', '/utilita/esporta', ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'from' => '2026-12-31', 'to' => '2026-01-01', 'types' => ['spese']]);
+        self::assertSelectorTextContains('.flash.error', 'dopo quella di fine');
 
         // Elenchi e riepilogo con dati
         foreach (['/', '/fatture', '/fatture?filtro=da-incassare', '/fatture?filtro=scadute', '/fatture?filtro=da-inviare&q=comune', '/preventivi?stato=bozza&q=1', '/clienti?q=esempio', '/clienti/'.$customer->getId()] as $url) {

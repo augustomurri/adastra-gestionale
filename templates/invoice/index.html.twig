@@ -7,7 +7,7 @@
     <div class="actions"><a class="btn primary" href="{{ path('app_invoice_new') }}">Nuova fattura</a></div>
 </div>
 <nav class="tabs" aria-label="Filtri">
-    {% for key, label in {'': 'Tutte', 'bozze': 'Bozze', 'da-inviare': 'Da inviare a SDI', 'da-incassare': 'Da incassare', 'scadute': 'Scadute', 'pagate': 'Incassate'} %}
+    {% for key, label in {'': 'Tutte', 'bozze': 'Bozze', 'da-inviare': 'Da inviare a SDI', 'da-incassare': 'Da incassare', 'parziali': 'Pagate in parte', 'scadute': 'Scadute', 'pagate': 'Incassate'} %}
         <a href="{{ path('app_invoices', {filtro: key ?: null, q: q ?: null, anno: year}) }}" class="{{ filter == key ? 'on' }}">{{ label }}</a>
     {% endfor %}
 </nav>
@@ -21,22 +21,23 @@
 <div class="card">
     {% if invoices %}
     <div class="table-scroll"><table class="list">
-        <thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th>Scadenza</th><th>Stato</th><th>SDI</th><th class="num">Imponibile</th><th class="num">Totale</th></tr></thead>
+        <thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th>Scadenza</th><th>Stato</th><th>SDI</th><th class="num">Imponibile</th><th class="num">Totale</th><th class="num">Da incassare</th></tr></thead>
         <tbody>
         {% for d in invoices %}
             <tr>
                 <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: d.id}) }}">{{ d.label }}</a></td>
                 <td class="nowrap">{{ d.date|dmy }}</td>
-                <td>{{ d.customer.name }}{% if d.creditNote %}<br><span class="muted small">Nota di credito</span>{% elseif d.subject %}<br><span class="muted small">{{ d.subject }}</span>{% endif %}</td>
+                <td>{{ d.customer.name }}{% if d.subject %}<br><span class="muted small">{{ d.subject }}</span>{% endif %}</td>
                 <td class="nowrap">{{ d.creditNote ? '' : d.dueDate|dmy }}</td>
                 <td>{{ m.invoice_status(d) }}</td>
                 <td>{{ m.sdi_status(d) }}</td>
-                <td class="num">{{ d.creditNote ? '−' }}{{ d.netTotal|money }}</td>
-                <td class="num">{{ d.creditNote ? '−' }}{{ d.grossTotal|money }}</td>
+                <td class="num">{{ d.netTotal|money }}</td>
+                <td class="num">{{ d.grossTotal|money }}</td>
+                <td class="num">{{ d.draft ? '' : d.residual|money }}</td>
             </tr>
         {% endfor %}
         </tbody>
-        <tfoot><tr><td colspan="6">Emesse in elenco · da incassare {{ due|money }}</td><td class="num">{{ net|money }}</td><td></td></tr></tfoot>
+        <tfoot><tr><td colspan="6">Emesse in elenco</td><td class="num">{{ net|money }}</td><td></td><td class="num">{{ due|money }}</td></tr></tfoot>
     </table></div>
     {% else %}
     <div class="empty">

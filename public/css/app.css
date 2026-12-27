@@ -255,3 +255,9 @@ a.stat:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0
 .doc-preview img { display: block; width: 100%; height: auto; border-radius: 0 0 var(--radius) var(--radius); }
 .doc-preview iframe { display: block; width: 100%; height: 78vh; border: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .grid.c2 { align-items: start; }
+
+/* Gruppi del menu */
+.nav-group { margin: 14px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #7d7b75; }
+dialog.ask { width: 440px; }
+dialog.ask textarea { min-height: 0; }
+@media (max-width: 960px) { .nav-group { display: none; } }

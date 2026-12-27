@@ -38,9 +38,9 @@ class DashboardController extends AbstractController
         )->setParameters(['issued' => InvoiceStatus::Issued, 'inv' => DocumentType::Invoice])->getResult();
         $due = $overdue = '0.00';
         foreach ($unpaid as $i) {
-            $due = bcadd($due, $i->amountDue, 2);
+            $due = bcadd($due, $i->residual(), 2);
             if ($i->isOverdue()) {
-                $overdue = bcadd($overdue, $i->amountDue, 2);
+                $overdue = bcadd($overdue, $i->residual(), 2);
             }
         }
 

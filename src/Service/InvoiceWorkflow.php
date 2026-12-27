@@ -22,6 +22,7 @@ class InvoiceWorkflow
         private CompanyProvider $companyProvider,
         private FatturaPaXmlBuilder $xmlBuilder,
         private SdiTransportInterface $transport,
+        private Payments $payments,
     ) {
     }
 
@@ -120,6 +121,13 @@ class InvoiceWorkflow
             if ($errors = $this->xmlBuilder->validate($this->xmlBuilder->build($invoice))) {
                 // L'eccezione annulla la transazione: il numero non viene consumato
                 throw new \DomainException('Il file per SDI non è valido: '.implode(' ', array_slice($errors, 0, 3)));
+            }
+            // Una nota di credito riduce quanto resta da incassare sulla fattura che storna
+            if ($invoice->isCreditNote() && ($source = $invoice->relatedInvoice) !== null) {
+                if (!$source->getCreditNotes()->contains($invoice)) {
+                    $source->getCreditNotes()->add($invoice);
+                }
+                $this->payments->refresh($source);
             }
         });
     }

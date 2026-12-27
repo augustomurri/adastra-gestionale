@@ -172,7 +172,9 @@ class McpTest extends WebTestCase
         self::assertStringContainsString('azienda', $issue['text']);
         $this->em->clear();
         self::assertTrue($this->em->find(Invoice::class, $i['data']['id'])->isDraft());
-        self::assertTrue($this->tool('mark_invoice_paid', ['invoice_id' => $i['data']['id']], $access)['error']);
+        self::assertTrue($this->tool('register_payment', ['invoice_id' => $i['data']['id']], $access)['error']);
+        self::assertTrue($this->tool('create_credit_note', ['invoice_id' => $i['data']['id']], $access)['error']);
+        self::assertSame([], $this->tool('list_payments', [], $access)['data']['payments']);
 
         // spese, contratti, ricerca, riepilogo
         $e = $this->tool('create_expense', ['date' => '2026-12-01', 'supplier' => 'Aruba', 'total' => 122, 'vat' => 22, 'customer_id' => $cid], $access);

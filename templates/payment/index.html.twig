@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+{% block title %}Pagamenti{% endblock %}
+{% block body %}
+{% set query = {dal: from|date('Y-m-d'), al: to|date('Y-m-d'), metodo: method ? method.value : null, q: q ?: null} %}
+<div class="head">
+    <div><h1>Pagamenti</h1><div class="sub">Incassi registrati dal {{ from|dmy }} al {{ to|dmy }}</div></div>
+    <div class="actions"><a class="btn" href="{{ path('app_payments_csv', query) }}">Esporta (CSV)</a><a class="btn" href="{{ path('app_invoices', {filtro: 'da-incassare'}) }}">Fatture da incassare</a></div>
+</div>
+<form class="filters" method="get">
+    <input type="date" name="dal" value="{{ from|date('Y-m-d') }}" aria-label="Dal" style="width:auto">
+    <input type="date" name="al" value="{{ to|date('Y-m-d') }}" aria-label="Al" style="width:auto">
+    <select name="metodo" aria-label="Metodo" style="width:auto"><option value="">Tutti i metodi</option>{% for m in methods %}<option value="{{ m.value }}" {{ method == m ? 'selected' }}>{{ m.label }}</option>{% endfor %}</select>
+    <input type="search" name="q" value="{{ q }}" placeholder="Cliente, n. fattura, ID transazione…" aria-label="Cerca" style="width:260px">
+    <button class="btn" type="submit">Filtra</button>
+</form>
+<div class="grid c3-1">
+    <div class="card">
+        {% if payments %}
+        <div class="table-scroll"><table class="list">
+            <thead><tr><th>Data</th><th>Fattura</th><th>Cliente</th><th>Metodo</th><th>ID transazione</th><th class="num">Importo</th></tr></thead>
+            <tbody>
+            {% for p in payments %}
+                <tr>
+                    <td class="nowrap">{{ p.date|dmy }}</td>
+                    <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: p.invoice.id}) }}">{{ p.invoice.label }}</a></td>
+                    <td>{{ p.invoice.customer.name }}{% if p.notes %}<br><span class="muted small">{{ p.notes }}</span>{% endif %}</td>
+                    <td>{{ p.method.label }}</td>
+                    <td class="small" style="overflow-wrap:anywhere">{{ p.transactionId }}</td>
+                    <td class="num">{{ p.amount|money }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr><td colspan="5">{{ payments|length }} {{ payments|length == 1 ? 'pagamento' : 'pagamenti' }}</td><td class="num">{{ total|money }}</td></tr></tfoot>
+        </table></div>
+        {% else %}
+        <div class="empty"><p>Nessun pagamento nel periodo scelto.</p><p class="muted small">I pagamenti si registrano dalla scheda della fattura, con «Registra pagamento».</p></div>
+        {% endif %}
+    </div>
+    <aside><div class="card">
+        <header><h2>Per metodo</h2></header>
+        {% if byMethod %}<table class="list"><tbody>{% for name, sum in byMethod %}<tr><td>{{ name }}</td><td class="num">{{ sum|money }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<div class="body muted">Niente da sommare.</div>{% endif %}
+    </div></aside>
+</div>
+{% endblock %}

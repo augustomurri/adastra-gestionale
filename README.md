@@ -30,6 +30,12 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 - **Turnstile**: con `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` in `.env.local` la pagina di accesso richiede la verifica Cloudflare.
 - **Email**: tutte passano da `src/Service/AppMailer.php` e usano `templates/email/base.html.twig`. Per farle partire serve `MAILER_DSN` in `.env.local`.
 
+## Vendite: pagamenti e note di credito
+
+- **Pagamenti** (`src/Service/Payments.php`, entità `Payment`): dalla scheda della fattura si registra un incasso con importo, data, metodo, ID della transazione e note; sono ammessi gli acconti. `Invoice::settledAmount` tiene quanto è coperto (incassi più note di credito emesse); la fattura risulta saldata quando il residuo arriva a zero. Lo storico è in `/pagamenti`.
+- **Note di credito**: si creano dalla fattura emessa (bozza a storno totale, righe modificabili per uno storno parziale), hanno tipo TD04, seguono la numerazione delle fatture e si inviano a SDI allo stesso modo. Elenco in `/fatture/note-di-credito`.
+- **Esportazione di gruppo** (`/utilita/esporta`): ZIP con PDF di fatture, note di credito e preventivi, documenti delle spese, elenchi CSV di pagamenti e clienti, per un periodo.
+
 ## Spese
 
 - **Caricamento** (`/spese`): PDF o foto (JPG, PNG, WebP, massimo 10 MB). I file stanno in `storage/expenses/` (non in git: va inclusa nei backup).

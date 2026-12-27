@@ -30,7 +30,7 @@
                         <td class="nowrap"><a class="title" href="{{ path('app_invoice_show', {id: i.id}) }}">{{ i.label }}</a></td>
                         <td>{{ i.customer.name }}</td>
                         <td class="nowrap">{{ i.dueDate|dmy }} {% if i.overdue %}<span class="badge red">Scaduta</span>{% endif %}</td>
-                        <td class="num">{{ i.amountDue|money }}</td>
+                        <td class="num">{{ i.residual|money }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
