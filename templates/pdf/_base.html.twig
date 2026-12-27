@@ -12,21 +12,21 @@
     .num { text-align: right; white-space: nowrap; }
     .head td { padding-bottom: 7mm; }
     .company { text-align: right; font-size: 7.8pt; line-height: 1.45; color: #4a4946; }
-    .company strong { font-size: 9.5pt; color: #1e1e1c; }
-    .title { font-size: 17pt; font-weight: bold; color: #1e1e1c; }
-    .rule { border-top: 1.4pt solid #d11919; margin: 0 0 5mm; }
+    .company strong { font-size: 9.5pt; color: #191919; }
+    .title { font-size: 17pt; font-weight: bold; color: #191919; }
+    .rule { border-top: 1.4pt solid #e30614; margin: 0 0 5mm; }
     .meta td { padding: 0 0 5mm; }
     .label { font-size: 7pt; text-transform: uppercase; letter-spacing: .5pt; color: #6f6e69; margin-bottom: 1mm; }
     .party { font-size: 10pt; }
-    .party strong { font-size: 11pt; color: #1e1e1c; }
-    .subject { font-size: 10.5pt; font-weight: bold; color: #1e1e1c; margin: 0 0 3mm; }
-    .lines th { font-size: 7pt; text-transform: uppercase; letter-spacing: .4pt; color: #6f6e69; text-align: left; padding: 2mm 1.5mm; border-bottom: .8pt solid #1e1e1c; }
+    .party strong { font-size: 11pt; color: #191919; }
+    .subject { font-size: 10.5pt; font-weight: bold; color: #191919; margin: 0 0 3mm; }
+    .lines th { font-size: 7pt; text-transform: uppercase; letter-spacing: .4pt; color: #6f6e69; text-align: left; padding: 2mm 1.5mm; border-bottom: .8pt solid #191919; }
     .lines th.num { text-align: right; }
     .lines td { padding: 2.2mm 1.5mm; border-bottom: .4pt solid #d8d6d0; }
     .lines tr { page-break-inside: avoid; }
     .totals { width: 78mm; margin-left: auto; margin-top: 4mm; page-break-inside: avoid; }
     .totals td { padding: 1.2mm 1.5mm; }
-    .totals .grand td { font-size: 12pt; font-weight: bold; color: #1e1e1c; border-top: 1.2pt solid #1e1e1c; padding-top: 2.5mm; }
+    .totals .grand td { font-size: 12pt; font-weight: bold; color: #191919; border-top: 1.2pt solid #191919; padding-top: 2.5mm; }
     .box { margin-top: 7mm; page-break-inside: avoid; }
     .box p { margin: 0 0 1.5mm; }
     .pre { white-space: pre-line; }
@@ -40,7 +40,7 @@
 <div class="footer">{{ company.name }} · {{ company.fullAddress }}<br>P.IVA e C.F. {{ company.vatNumber }}{% if company.reaNumber %} · REA {{ company.reaOffice }}-{{ company.reaNumber }}{% endif %}{% if company.shareCapital %} · Cap. soc. {{ company.shareCapital|money }}{% endif %}</div>
 {% block watermark %}{% endblock %}
 <table class="head"><tr>
-    <td style="width:55%"><img src="{{ logo }}" style="width:52mm" alt=""></td>
+    <td style="width:55%"><img src="{{ logo }}" style="width:46mm" alt=""></td>
     <td class="company">
         <strong>{{ company.name }}</strong><br>
         {{ company.address }}<br>{{ company.postalCode }} {{ company.city }} ({{ company.province }})<br>

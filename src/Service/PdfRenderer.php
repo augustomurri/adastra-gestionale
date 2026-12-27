@@ -24,7 +24,7 @@ class PdfRenderer
             'doc' => $doc,
             'company' => $this->companyProvider->get(),
             'totals' => $this->totals->compute($doc),
-            'logo' => 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents($this->projectDir.'/public/img/logo.svg')),
+            'logo' => 'data:image/png;base64,'.base64_encode((string) file_get_contents($this->projectDir.'/public/img/logo.png')),
         ]);
 
         $options = new Options();

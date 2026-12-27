@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}Gestionale{% endblock %} · Adastra</title>
-    <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=3">
+    <link rel="icon" href="{{ asset('img/favicon.png') }}" type="image/png">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
 </head>
 <body>
 {% block layout %}
 {% set route = app.request.attributes.get('_route') ?? '' %}
 <div class="shell">
     <aside class="side">
-        <a class="logo" href="{{ path('app_dashboard') }}"><img src="{{ asset('img/logo.svg') }}" alt="Adastra" width="150" height="45"></a>
+        <a class="logo" href="{{ path('app_dashboard') }}"><img src="{{ asset('img/logo.png') }}" alt="Adastra" width="140" height="42"></a>
         <nav class="nav" aria-label="Principale">
             <a href="{{ path('app_dashboard') }}" class="{{ route == 'app_dashboard' ? 'on' }}" title="Riepilogo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/></svg><span>Riepilogo</span></a>

@@ -33,18 +33,18 @@ class WorkflowTest extends WebTestCase
         $tool->createSchema($meta);
 
         $company = new Company();
-        $company->name = 'Adastra Engineering srl';
-        $company->vatNumber = $company->taxCode = '04251560274';
-        $company->address = 'Via Xola 41/B';
-        $company->postalCode = '30020';
-        $company->city = 'Torre di Mosto';
-        $company->province = 'VE';
-        $company->reaOffice = 'VE';
+        $company->name = 'Soluzione Marketing e Innovazione s.r.l.';
+        $company->vatNumber = $company->taxCode = '03142900731';
+        $company->address = 'Via Regina Elena 50';
+        $company->postalCode = '74121';
+        $company->city = 'Taranto';
+        $company->province = 'TA';
+        $company->reaOffice = 'TA';
         $company->reaNumber = '378954';
         $company->shareCapital = '10000.00';
         $company->iban = 'IT60X0542811101000000123456';
         $company->phone = '0421 325683';
-        $company->email = 'info@adastra.it';
+        $company->email = 'info@adastradesign.it';
         $user = (new User())->setEmail('test@example.com')->setName('Test')->setPassword('x');
         $this->em->persist($company);
         $this->em->persist($user);
@@ -176,7 +176,7 @@ class WorkflowTest extends WebTestCase
         self::assertStringContainsString('<ImportoPagamento>3550.00</ImportoPagamento>', $xml);
         self::assertStringContainsString('<Numero>1/'.date('Y').'</Numero>', $xml);
         self::assertStringContainsString('Indagine georadar "GPR" con restituzione', $xml);
-        self::assertMatchesRegularExpression('/filename="?IT04251560274_[0-9A-Z]{5}\.xml/', $this->client->getResponse()->headers->get('Content-Disposition'));
+        self::assertMatchesRegularExpression('/filename="?IT03142900731_[0-9A-Z]{5}\.xml/', $this->client->getResponse()->headers->get('Content-Disposition'));
 
         $this->client->request('GET', "/fatture/$id/pdf");
         self::assertStringStartsWith('%PDF', $this->client->getResponse()->getContent());

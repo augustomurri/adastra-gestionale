@@ -1,6 +1,6 @@
 # Gestionale Adastra
 
-Preventivi e fatture di Adastra Engineering srl: anagrafica clienti, preventivi in PDF, fatture con file XML FatturaPA per il Sistema di Interscambio (SDI), incassi e riepilogo.
+Preventivi e fatture di Adastra (Soluzione Marketing e Innovazione s.r.l., adastradesign.it): anagrafica clienti, preventivi in PDF, fatture con file XML FatturaPA per il Sistema di Interscambio (SDI), incassi e riepilogo.
 
 ## Stack
 
