@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+{% block title %}Posta{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+{% include 'settings/_tabs.html.twig' %}
+{% set v = errors ? posted : {host: company.smtpHost, port: company.smtpPort, encryption: company.smtpEncryption, username: company.smtpUsername, fromEmail: company.smtpFromEmail, fromName: company.smtpFromName} %}
+{% for e in errors %}<div class="flash error" role="alert">{{ e }}</div>{% endfor %}
+<form method="post" class="card">
+    <header><h2>Server SMTP per la posta in uscita</h2></header>
+    <div class="body">
+        <p class="muted">
+            {% if mode == 'smtp' %}<span class="badge green">In uso</span> Le email partono dal server SMTP indicato qui sotto.
+            {% elseif mode == 'server' %}<span class="badge amber">Posta del server</span> Nessun SMTP impostato: le email partono dalla casella tecnica del server. Inserisci qui i dati della casella dell'azienda per spedire dal vostro indirizzo.
+            {% else %}<span class="badge red">Non configurata</span> Le email non partono finché non inserisci un server SMTP.{% endif %}
+        </p>
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        <div class="fgrid">
+            <div class="field s6"><label for="m-host">Server</label><input type="text" id="m-host" name="host" value="{{ v.host|default('') }}" placeholder="smtps.aruba.it" autocomplete="off" spellcheck="false"></div>
+            <div class="field s3"><label for="m-enc">Cifratura</label><select id="m-enc" name="encryption">
+                <option value="ssl" {{ v.encryption|default('ssl') == 'ssl' ? 'selected' }}>SSL/TLS</option>
+                <option value="tls" {{ v.encryption|default('') == 'tls' ? 'selected' }}>STARTTLS</option>
+                <option value="none" {{ v.encryption|default('') == 'none' ? 'selected' }}>Nessuna</option></select></div>
+            <div class="field s3"><label for="m-port">Porta</label><input type="number" id="m-port" name="port" min="1" max="65535" value="{{ v.port|default(465) }}"></div>
+            <div class="field s6"><label for="m-user">Nome utente</label><input type="text" id="m-user" name="username" value="{{ v.username|default('') }}" placeholder="di solito l'indirizzo email" autocomplete="off" spellcheck="false"></div>
+            <div class="field s6"><label for="m-pass">Password</label><input type="password" id="m-pass" name="password" autocomplete="new-password" placeholder="{{ company.smtpPassword ? 'salvata: lascia vuoto per non cambiarla' : '' }}">
+                <div class="help">Si conserva cifrata.</div></div>
+            <div class="field s6"><label for="m-from">Indirizzo del mittente</label><input type="email" id="m-from" name="fromEmail" value="{{ v.fromEmail|default('') }}" placeholder="{{ company.email }}">
+                <div class="help">Se vuoto si usa l'email dell'azienda. Deve essere un indirizzo che questa casella può usare.</div></div>
+            <div class="field s6"><label for="m-name">Nome del mittente</label><input type="text" id="m-name" name="fromName" value="{{ v.fromName|default('') }}" placeholder="Adastra" maxlength="100"></div>
+        </div>
+        <div class="form-foot">
+            {% if company.hasSmtp %}<button class="btn" type="submit" name="remove" value="1" formnovalidate style="margin-right:auto">Rimuovi SMTP</button>{% endif %}
+            <button class="btn" type="submit" name="test" value="1">Salva e invia email di prova</button>
+            <button class="btn primary" type="submit">Salva</button>
+        </div>
+        <p class="muted" style="margin:14px 0 0">L'email di prova arriva a {{ app.user.email }}.</p>
+    </div>
+</form>
+<script>
+document.getElementById('m-enc').addEventListener('change', function () {
+    var port = document.getElementById('m-port'), usual = {ssl: 465, tls: 587, none: 25};
+    if (['465', '587', '25', ''].indexOf(port.value) !== -1) port.value = usual[this.value];
+});
+</script>
+{% endblock %}

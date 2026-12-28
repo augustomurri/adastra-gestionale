@@ -117,4 +117,35 @@ class TwoFactorTest extends WebTestCase
         $this->em->clear();
         self::assertFalse($this->em->getRepository(User::class)->findOneBy(['email' => 'staff@example.com'])->hasTotp());
     }
+
+    public function testSmtpSettings(): void
+    {
+        $this->client->loginUser($this->em->getRepository(User::class)->findOneBy(['email' => 'staff@example.com']));
+        $this->client->request('GET', '/impostazioni/posta');
+        self::assertResponseIsSuccessful();
+        $token = $this->token();
+        $this->client->request('POST', '/impostazioni/posta', ['_token' => $token, 'host' => 'http://sbagliato', 'encryption' => 'ssl', 'port' => 465]);
+        self::assertResponseStatusCodeSame(422);
+
+        // Salvataggio con prova: su un server che non risponde l'errore si vede, la password resta cifrata
+        $this->client->request('POST', '/impostazioni/posta', ['_token' => $token, 'host' => '127.0.0.1', 'encryption' => 'none', 'port' => 9, 'username' => 'posta@example.com', 'password' => 'S3greta-smtp', 'fromEmail' => 'posta@example.com', 'fromName' => 'Adastra Studio', 'test' => 1]);
+        self::assertResponseRedirects('/impostazioni/posta');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash.error', 'non è partita');
+        self::assertSelectorTextContains('.badge', 'In uso');
+        self::assertStringNotContainsString('S3greta-smtp', $this->client->getResponse()->getContent());
+        $this->em->clear();
+        $company = $this->em->getRepository(Company::class)->findOneBy([]);
+        self::assertSame('127.0.0.1', $company->smtpHost);
+        self::assertNotEmpty($company->smtpPassword);
+        self::assertStringNotContainsString('S3greta-smtp', $company->smtpPassword);
+
+        // Password vuota = resta quella salvata; poi rimozione
+        $this->client->request('POST', '/impostazioni/posta', ['_token' => $token, 'host' => '127.0.0.1', 'encryption' => 'none', 'port' => 9, 'username' => 'posta@example.com', 'password' => '']);
+        $this->em->clear();
+        self::assertNotEmpty($this->em->getRepository(Company::class)->findOneBy([])->smtpPassword);
+        $this->client->request('POST', '/impostazioni/posta', ['_token' => $token, 'host' => '127.0.0.1', 'remove' => 1]);
+        $this->em->clear();
+        self::assertFalse($this->em->getRepository(Company::class)->findOneBy([])->hasSmtp());
+    }
 }

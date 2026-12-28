@@ -47,6 +47,8 @@ services:
         arguments:
             $mailFrom: '%env(MAIL_FROM)%'
             $dsn: '%env(MAILER_DSN)%'
+            $cipher: '@App\Service\Vault\VaultCipher'
+            $dispatcher: '@event_dispatcher'
             $projectDir: '%kernel.project_dir%'
             $appUrl: '%env(APP_URL)%'
 

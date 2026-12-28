@@ -108,6 +108,32 @@ class Company
     #[ORM\Column(type: 'text', nullable: true)]
     public ?string $invoiceNotes = null;
 
+    /** Server SMTP per la posta in uscita. Se manca l'host, si usa la posta del server (MAILER_DSN). */
+    #[ORM\Column(length: 190, nullable: true)]
+    public ?string $smtpHost = null;
+
+    #[ORM\Column(nullable: true)]
+    public ?int $smtpPort = null;
+
+    /** ssl (porta 465), tls (STARTTLS, porta 587) oppure none */
+    #[ORM\Column(length: 4, nullable: true)]
+    public ?string $smtpEncryption = null;
+
+    #[ORM\Column(length: 190, nullable: true)]
+    public ?string $smtpUsername = null;
+
+    /** Cifrata con la chiave della cassaforte. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $smtpPassword = null;
+
+    #[ORM\Column(length: 190, nullable: true)]
+    public ?string $smtpFromEmail = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $smtpFromName = null;
+
+    public function hasSmtp(): bool { return (string) $this->smtpHost !== ''; }
+
     public function getId(): ?int { return $this->id; }
 
     public function isComplete(): bool
