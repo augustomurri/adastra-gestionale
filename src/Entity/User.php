@@ -39,6 +39,33 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $notificationsSeenAt = null;
 
+    /** Segreto della verifica in due passaggi, cifrato. Null = non attiva. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $totpSecret = null;
+
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $totpEnabledAt = null;
+
+    /** Ultimo passo temporale accettato: lo stesso codice non vale due volte. */
+    #[ORM\Column(nullable: true)]
+    public ?int $totpLastStep = null;
+
+    /** Impronte dei codici di riserva non ancora usati. */
+    #[ORM\Column(type: 'json')]
+    public array $totpRecoveryCodes = [];
+
+    /** Quando l'utente ha risposto «non ora» all'invito ad attivare la verifica in due passaggi. */
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $totpInviteDismissedAt = null;
+
+    public function hasTotp(): bool { return $this->totpSecret !== null; }
+
+    /** L'invito torna dopo 30 giorni dal «non ora». */
+    public function showTotpInvite(): bool
+    {
+        return !$this->hasTotp() && ($this->totpInviteDismissedAt === null || $this->totpInviteDismissedAt < new \DateTimeImmutable('-30 days'));
+    }
+
     public function getId(): ?int { return $this->id; }
     public function getEmail(): string { return $this->email; }
     public function setEmail(string $email): static { $this->email = mb_strtolower(trim($email)); return $this; }

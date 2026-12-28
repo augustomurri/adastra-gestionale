@@ -326,3 +326,28 @@ dialog.ask textarea { min-height: 0; }
 /* Il contenuto della barra superiore finisce dove finiscono le schede della pagina */
 .top { justify-content: flex-start; }
 .top-in { display: flex; align-items: center; justify-content: flex-end; gap: 18px; width: 100%; max-width: 1180px; }
+
+/* Verifica in due passaggi */
+.card.pad { padding: 20px 22px; margin-bottom: 16px; }
+.card.pad h2 { margin-bottom: 8px; }
+.card.pad p { margin: 0 0 10px; }
+.tf-invite { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: var(--radius); }
+.tf-invite svg { width: 26px; height: 26px; color: var(--red); flex: none; }
+.tf-invite div { flex: 1; min-width: 220px; }
+.tf-invite strong { display: block; color: var(--ink); }
+.tf-invite span { color: var(--muted); font-size: 13.5px; }
+.tf-qr { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.tf-qr-img { width: 220px; height: 220px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-sizing: content-box; }
+.tf-qr-img svg { display: block; width: 220px; height: 220px; }
+.tf-key { display: inline-block; font: 600 15px var(--font-mono); letter-spacing: .04em; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; word-break: break-all; }
+.tf-codes { list-style: none; padding: 0; margin: 14px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tf-codes code { display: block; text-align: center; font: 600 15px var(--font-mono); padding: 9px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+input.otp { font: 600 20px var(--font-mono); letter-spacing: .18em; text-align: center; }
+
+/* Occhio per vedere la password */
+.pw { position: relative; display: block; }
+.pw input { padding-right: 44px; }
+.pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 34px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); border-radius: 6px; cursor: pointer; }
+.pw-eye:hover { color: var(--ink); background: var(--bg); }
+.pw-eye:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.pw-eye svg { width: 19px; height: 19px; }

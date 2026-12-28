@@ -38,7 +38,8 @@ security:
         - { path: ^/oauth/(token|register)$, roles: PUBLIC_ACCESS }
         - { path: ^/mcp$, roles: PUBLIC_ACCESS }
         - { path: ^/imposta-password$, roles: PUBLIC_ACCESS }
-        - { path: ^/entra$, roles: ROLE_USER }
+        - { path: ^/logout$, roles: PUBLIC_ACCESS }
+        - { path: ^/(entra|verifica|sicurezza)(/|$), roles: ROLE_USER }
         - { path: ^/area, roles: ROLE_CUSTOMER }
         - { path: ^/, roles: ROLE_STAFF }
 

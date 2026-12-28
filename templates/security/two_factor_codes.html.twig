@@ -1,0 +1,15 @@
+{% extends app.user.staff ? 'base.html.twig' : 'portal/base.html.twig' %}
+{% block title %}Codici di riserva{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Verifica in due passaggi attivata</h1><p class="sub">Dal prossimo accesso ti chiederemo il codice dell'app.</p></div></div>
+<div class="card pad">
+    <h2>Conserva questi codici di riserva</h2>
+    <p>Servono per entrare se perdi o cambi il telefono. Ognuno vale una sola volta. <strong>Li vedi solo adesso</strong>: stampali o salvali in un posto sicuro.</p>
+    <ul class="tf-codes">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+    <div class="form-foot" style="justify-content:flex-start">
+        <button class="btn" type="button" onclick="window.print()">Stampa</button>
+        <a class="btn primary" href="{{ path('app_security') }}">Li ho salvati</a>
+    </div>
+</div>
+{% endblock %}

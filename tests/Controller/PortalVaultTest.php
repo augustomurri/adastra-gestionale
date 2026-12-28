@@ -229,6 +229,12 @@ class PortalVaultTest extends WebTestCase
         self::assertSame('Hosting / cPanel', $logs[3]->category);
         self::assertNull($logs[3]->seenAt);
 
+        // Il cliente esce davvero: dopo «Esci» l'area non si apre più
+        $this->client->request('GET', '/logout');
+        self::assertResponseRedirects('/login');
+        $this->client->request('GET', '/area');
+        self::assertResponseRedirects('/login');
+
         // Lo staff vede l'avviso, e aprendo il registro le righe risultano viste
         $this->em->clear();
         $this->client->loginUser($this->em->getRepository(User::class)->findOneBy(['email' => 'staff@example.com']));

@@ -1,0 +1,51 @@
+{% extends app.user.staff ? 'base.html.twig' : 'portal/base.html.twig' %}
+{% block title %}Sicurezza{% endblock %}
+{% block wrap_class %}narrow{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Sicurezza</h1><p class="sub">Verifica in due passaggi per {{ app.user.email }}</p></div></div>
+
+{% if app.user.hasTotp %}
+<div class="card pad">
+    <p><span class="badge green">Attiva</span> dal {{ app.user.totpEnabledAt|dmy }}</p>
+    <p>A ogni accesso, dopo la password, ti chiediamo il codice a 6 cifre dell'app di autenticazione.</p>
+    <p class="muted">Codici di riserva ancora disponibili: <strong>{{ codesLeft }}</strong>.{% if codesLeft < 3 %} Ne restano pochi: disattiva e riattiva la verifica per generarne di nuovi.{% endif %}</p>
+</div>
+<form method="post" action="{{ path('app_security_disable') }}" class="card pad">
+    <h2>Disattiva la verifica</h2>
+    <p class="muted">Serve se cambi telefono o vuoi generare nuovi codici di riserva. Conferma con la tua password.</p>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="field" style="max-width:320px"><label for="tf-password">Password</label><input type="password" id="tf-password" name="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit">Disattiva</button>
+</form>
+
+{% elseif secret %}
+<div class="card pad">
+    <h2>1. Inquadra il codice QR</h2>
+    <p>Apri <strong>Google Authenticator</strong> (o Microsoft Authenticator, 1Password, Authy), tocca «+» e inquadra questo codice.</p>
+    <div class="tf-qr">
+        <div class="tf-qr-img" role="img" aria-label="Codice QR per l'app di autenticazione">{{ qr|raw }}</div>
+        <div><p class="muted" style="margin:0 0 6px">Non riesci a inquadrarlo? Inserisci a mano questa chiave:</p><code class="tf-key">{{ secretGrouped }}</code></div>
+    </div>
+</div>
+<form method="post" action="{{ path('app_security_confirm') }}" class="card pad">
+    <h2>2. Inserisci il codice che vedi nell'app</h2>
+    <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+    <div class="field" style="max-width:220px"><label for="tf-code">Codice a 6 cifre</label><input type="text" id="tf-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus class="otp"></div>
+    <div class="form-foot" style="justify-content:flex-start">
+        <button class="btn primary" type="submit">Attiva la verifica</button>
+        <button class="btn" type="submit" formaction="{{ path('app_security_cancel') }}" formnovalidate>Annulla</button>
+    </div>
+</form>
+
+{% else %}
+<div class="card pad">
+    <p><span class="badge">Non attiva</span></p>
+    <p>Con la verifica in due passaggi, per entrare servono la password <strong>e</strong> un codice che cambia ogni 30 secondi sul tuo telefono. Anche se qualcuno scopre la password, senza il telefono non entra.</p>
+    <p class="muted">Ti serve un'app gratuita come Google Authenticator. L'attivazione richiede un minuto.</p>
+    <form method="post" action="{{ path('app_security_start') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('action') }}">
+        <button class="btn primary" type="submit">Attiva la verifica in due passaggi</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

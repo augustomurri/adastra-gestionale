@@ -97,6 +97,7 @@
                     <div class="actions" style="margin-top:6px">
                         {{ m.post(path('app_customer_user_invite', {id: u.id}), 'Invia invito', 'btn link sm') }}
                         {{ m.post(path('app_customer_user_password', {id: u.id}), 'Nuova password', 'btn link sm', {}, 'Generare una nuova password per ' ~ u.email ~ '? Quella attuale smette di funzionare.') }}
+                        {% if u.hasTotp %}{{ m.post(path('app_customer_user_2fa', {id: u.id}), 'Azzera due passaggi', 'btn link sm') }}{% endif %}
                         {{ m.post(path('app_customer_user_toggle', {id: u.id}), u.active ? 'Sospendi' : 'Riattiva', 'btn link sm') }}
                         {{ m.post(path('app_customer_user_delete', {id: u.id}), 'Elimina', 'btn link sm', {}, 'Eliminare l\'accesso di ' ~ u.email ~ '?') }}
                     </div>

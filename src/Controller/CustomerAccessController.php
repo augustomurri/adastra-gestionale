@@ -74,6 +74,18 @@ class CustomerAccessController extends StaffController
         return $this->redirectToRoute('app_customer_show', ['id' => $customer->getId()]);
     }
 
+    /** Il cliente ha perso telefono e codici di riserva: si toglie la verifica, potrà riattivarla. */
+    #[Route('/utenti/{id<\d+>}/due-fattori', name: 'app_customer_user_2fa', methods: ['POST'])]
+    public function resetTwoFactor(User $user, Request $request, \App\Security\Totp $totp): Response
+    {
+        $customer = $this->guard($user, $request);
+        $totp->disable($user);
+        $this->em->flush();
+        $this->addFlash('success', 'Verifica in due passaggi azzerata per '.$user->getEmail().': ora entra con la sola password.');
+
+        return $this->redirectToRoute('app_customer_show', ['id' => $customer->getId()]);
+    }
+
     #[Route('/utenti/{id<\d+>}/stato', name: 'app_customer_user_toggle', methods: ['POST'])]
     public function toggle(User $user, Request $request): Response
     {

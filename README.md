@@ -91,3 +91,9 @@ In `deploy/` ci sono il server block nginx e il pool PHP-FPM. Servono il record 
 - `src/Controller`, `templates` – pagine; `templates/pdf` – modelli di stampa
 - `resources/fatturapa` – schema XSD dell'Agenzia delle Entrate usato per il controllo
 - `tests` – calcolo dei totali e percorso completo cliente → preventivo → fattura → XML
+
+## Sicurezza degli accessi
+
+- **Verifica in due passaggi** (`/sicurezza`): facoltativa, per personale e clienti. Codici a tempo (TOTP) compatibili con Google Authenticator; segreto cifrato con `VAULT_KEY`; 8 codici di riserva monouso. Chi ha perso telefono e codici: per un cliente «Azzera due passaggi» dalla scheda cliente, per il personale `php bin/console app:user:2fa-reset email`.
+- **Notifiche** (`/notifiche`): campanella con le azioni dei clienti (accessi, documenti aperti, password consultate) e degli assistenti AI.
+- **Posta**: `MAILER_DSN` e, se il mittente non è l'email aziendale, `MAIL_FROM`.

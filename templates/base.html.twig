@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}Gestionale{% endblock %} · Adastra</title>
     <link rel="icon" href="{{ asset('img/favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=15">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=17">
 </head>
 <body>
 {% block layout %}
@@ -79,11 +79,19 @@
         <div class="who">
             <span class="avatar" aria-hidden="true">{{ app.user.name|slice(0, 1)|upper }}</span>
             <strong>{{ app.user.name }}</strong>
-            {% block who_links %}{% endblock %}<a href="{{ path('app_logout') }}">Esci</a>
+            <a href="{{ path('app_security') }}">Sicurezza</a>{% block who_links %}{% endblock %}<a href="{{ path('app_logout') }}">Esci</a>
         </div>
     </div></header>
     <main class="main">
         <div class="wrap {% block wrap_class %}{% endblock %}">
+            {% if route in ['app_dashboard', 'portal_home'] and app.user.showTotpInvite %}
+            <div class="tf-invite" role="note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                <div><strong>Proteggi il tuo accesso con la verifica in due passaggi</strong><span>Oltre alla password, un codice dal telefono (Google Authenticator). Si attiva in un minuto.</span></div>
+                <a class="btn primary" href="{{ path('app_security') }}">Attiva</a>
+                <form method="post" action="{{ path('app_security_later') }}"><input type="hidden" name="_token" value="{{ csrf_token('action') }}"><button class="btn" type="submit">Non ora</button></form>
+            </div>
+            {% endif %}
             {% for type, messages in app.flashes %}
                 {% for message in messages %}<div class="flash {{ type }}" role="status">{{ message }}</div>{% endfor %}
             {% endfor %}
@@ -93,6 +101,31 @@
 </div>
 {% endblock %}
 <script>
+(function () {
+    var open = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var shut = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 6.200A9.700 9.700 0 0 1 12 6c6.400 0 10 6 10 6a17 17 0 0 1-3.200 3.800M6.500 7.600A16.500 16.500 0 0 0 2 12s3.600 6 10 6a9.600 9.600 0 0 0 4-.9M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg>';
+    document.querySelectorAll('input[type=password]').forEach(function (input) {
+        var wrap = document.createElement('span');
+        wrap.className = 'pw';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pw-eye';
+        btn.innerHTML = open;
+        btn.setAttribute('aria-label', 'Mostra la password');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.addEventListener('click', function () {
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? shut : open;
+            btn.setAttribute('aria-label', show ? 'Nascondi la password' : 'Mostra la password');
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            input.focus();
+        });
+        wrap.appendChild(btn);
+    });
+})();
 (function () {
     var bell = document.querySelector('details.bell');
     if (!bell) return;
