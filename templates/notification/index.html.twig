@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% block title %}Notifiche{% endblock %}
+{% block body %}
+<div class="head"><div><h1>Notifiche</h1><p class="sub">Quello che clienti e assistenti AI hanno fatto nel gestionale{% if total %} · {{ total }} in tutto{% endif %}</p></div></div>
+<div class="card">
+    {% if items %}
+    <ul class="nt-list nt-page">
+        {% for n in items %}
+        <li class="{{ seenAt is null or n.createdAt > seenAt ? 'new' }}">
+            {% include 'notification/_icon.html.twig' with {kind: n.kind} only %}
+            <div class="nt-body">
+                {% if n.url %}<a href="{{ n.url }}">{{ n.title }}</a>{% else %}<strong>{{ n.title }}</strong>{% endif %}
+                {% if n.detail %}<span>{{ n.detail }}</span>{% endif %}
+            </div>
+            <div class="nt-meta"><time datetime="{{ n.createdAt|date('c') }}">{{ n.createdAt|date('d/m/Y H:i') }}</time>{% if n.ip %}<span>IP {{ n.ip }}</span>{% endif %}</div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">Ancora nessuna notifica. Qui compariranno gli accessi dei clienti, i documenti che aprono, le password che consultano e le operazioni fatte dagli assistenti AI.</p>
+    {% endif %}
+</div>
+{% if pages > 1 %}
+<p class="pager">{% if page > 1 %}<a class="btn" href="{{ path('app_notifications', {pagina: page - 1}) }}">Più recenti</a>{% endif %} <span>Pagina {{ page }} di {{ pages }}</span> {% if page < pages %}<a class="btn" href="{{ path('app_notifications', {pagina: page + 1}) }}">Meno recenti</a>{% endif %}</p>
+{% endif %}
+{% endblock %}

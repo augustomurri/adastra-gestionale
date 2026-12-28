@@ -10,7 +10,9 @@ use App\Entity\VaultEntry;
 use App\Enum\ContractStatus;
 use App\Enum\InvoiceStatus;
 use App\Enum\QuoteStatus;
+use App\Entity\Notification;
 use App\Service\ContractFiles;
+use App\Service\Notifier;
 use App\Service\PdfRenderer;
 use App\Service\Vault\VaultGuard;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,7 +29,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/area')]
 class PortalController extends StaffController
 {
-    public function __construct(private EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em, private Notifier $notifier)
     {
     }
 
@@ -59,6 +61,8 @@ class PortalController extends StaffController
             throw $this->createNotFoundException();
         }
 
+        $this->seen(Notification::QUOTE, sprintf('ha aperto il preventivo %d/%d', $quote->number, $quote->year), $quote->subject ?? null, $this->generateUrl('app_quote_show', ['id' => $quote->getId()]));
+
         return $this->pdf($pdf->render($quote), sprintf('Preventivo_%d_%d.pdf', $quote->number, $quote->year));
     }
 
@@ -75,6 +79,8 @@ class PortalController extends StaffController
             throw $this->createNotFoundException();
         }
 
+        $this->seen(Notification::INVOICE, sprintf('ha aperto la %s %d/%d', $invoice->isCreditNote() ? 'nota di credito' : 'fattura', $invoice->number, $invoice->year), $invoice->subject ?? null, $this->generateUrl('app_invoice_show', ['id' => $invoice->getId()]));
+
         return $this->pdf($pdf->render($invoice), sprintf('%s_%d_%d.pdf', $invoice->isCreditNote() ? 'Nota_di_credito' : 'Fattura', $invoice->number, $invoice->year));
     }
 
@@ -90,6 +96,8 @@ class PortalController extends StaffController
         if ($contract->customer !== $this->customer() || !$contract->isVisibleToCustomer()) {
             throw $this->createNotFoundException();
         }
+
+        $this->seen(Notification::CONTRACT, sprintf('ha aperto il contratto «%s»', $contract->title), null, $this->generateUrl('app_contract_edit', ['id' => $contract->getId()]));
 
         return $files->response($contract, $request->query->has('download'));
     }
@@ -131,6 +139,7 @@ class PortalController extends StaffController
             } else {
                 $user->setPassword($hasher->hashPassword($user, $new));
                 $this->em->flush();
+                $this->seen(Notification::PASSWORD, 'ha cambiato la password della sua area riservata', null, $this->generateUrl('app_customer_show', ['id' => $this->customer()->getId()]));
                 $this->addFlash('success', 'Password cambiata.');
 
                 return $this->redirectToRoute('portal_home');
@@ -138,6 +147,14 @@ class PortalController extends StaffController
         }
 
         return $this->render('portal/password.html.twig', ['errors' => $errors], new Response(null, $errors ? 422 : 200));
+    }
+
+    /** Avviso al personale: «Mario Rossi ha aperto la fattura 3/2026». */
+    private function seen(string $kind, string $what, ?string $detail, string $url): void
+    {
+        $user = $this->me();
+        $customer = $this->customer();
+        $this->notifier->push($kind, $user->getName().' '.$what, trim($customer->name.($detail ? ' · '.$detail : '')), $url, $customer, $user->getEmail());
     }
 
     private function customer(): Customer

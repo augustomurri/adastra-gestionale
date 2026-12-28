@@ -20,7 +20,17 @@ class McpController extends AbstractController
 {
     private const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-    public function __construct(private EntityManagerInterface $em, private McpTools $tools, private LoggerInterface $logger, private string $appUrl)
+    /** Come raccontare nella campanella le operazioni fatte da un assistente. */
+    private const ACTIONS = [
+        'create_customer' => 'creato un cliente', 'update_customer' => 'modificato un cliente',
+        'create_quote' => 'creato un preventivo', 'update_quote' => 'modificato un preventivo', 'set_quote_status' => 'cambiato lo stato di un preventivo',
+        'create_invoice_draft' => 'creato una bozza di fattura', 'update_invoice_draft' => 'modificato una bozza di fattura',
+        'issue_invoice' => 'emesso una fattura', 'send_invoice_to_sdi' => 'inviato una fattura a SDI',
+        'register_payment' => 'registrato un pagamento', 'create_credit_note' => 'creato una nota di credito',
+        'create_contract' => 'registrato un contratto', 'create_expense' => 'registrato una spesa',
+    ];
+
+    public function __construct(private EntityManagerInterface $em, private McpTools $tools, private LoggerInterface $logger, private string $appUrl, private \App\Service\Notifier $notifier)
     {
         $this->appUrl = rtrim($appUrl, '/');
     }
@@ -95,6 +105,17 @@ class McpController extends AbstractController
                 $this->logger->info('MCP: strumento usato', ['tool' => $name, 'user' => $token->user->getEmail(), 'client' => $token->client->name]);
                 try {
                     $result = $this->tools->call($name, is_array($params['arguments'] ?? null) ? $params['arguments'] : [], $token->user);
+                    if ($this->tools->kind($name) !== 'read') {
+                        $this->notifier->push(
+                            \App\Entity\Notification::AI,
+                            sprintf('%s ha %s', $token->client->name, self::ACTIONS[$name] ?? 'eseguito «'.$name.'»'),
+                            'Assistente AI per conto di '.$token->user->getName(),
+                            is_string($result['url'] ?? null) ? (parse_url($result['url'], PHP_URL_PATH) ?: null) : null,
+                            null,
+                            $token->client->name,
+                            true,
+                        );
+                    }
 
                     return $ok(['content' => [['type' => 'text', 'text' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)]], 'isError' => false]);
                 } catch (\DomainException|\InvalidArgumentException $e) {

@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}Gestionale{% endblock %} · Adastra</title>
     <link rel="icon" href="{{ asset('img/favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=12">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=13">
 </head>
 <body>
 {% block layout %}
@@ -49,6 +49,32 @@
         {% if is_granted('ROLE_STAFF') %}
         <a class="top-ai {{ route == 'app_settings_connections' ? 'on' }}" href="{{ path('app_settings_connections') }}" title="Collegamenti AI: usa il gestionale da Claude e ChatGPT">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.700 4.800a3 3 0 0 0 1.800 1.800L18.300 11.300l-4.800 1.700a3 3 0 0 0-1.800 1.800L10 19.600l-1.700-4.800a3 3 0 0 0-1.800-1.800L1.700 11.300l4.800-1.700a3 3 0 0 0 1.800-1.800z"/><path d="M19 2l.7 2a1.500 1.500 0 0 0 .9.9l2 .7-2 .7a1.500 1.500 0 0 0-.9.9l-.7 2-.7-2a1.500 1.500 0 0 0-.9-.9l-2-.7 2-.7a1.500 1.500 0 0 0 .9-.9zM19.500 15l.5 1.500a1.200 1.200 0 0 0 .8.8l1.500.5-1.500.5a1.200 1.200 0 0 0-.8.8l-.5 1.500-.5-1.500a1.200 1.200 0 0 0-.8-.8l-1.500-.5 1.500-.5a1.200 1.200 0 0 0 .8-.8z"/></svg><span>Assistenti AI</span></a>
+        {% set bell = bell(app.user) %}
+        <details class="bell" data-seen-url="{{ path('app_notifications_seen') }}" data-token="{{ csrf_token('action') }}">
+            <summary title="Notifiche" aria-label="Notifiche{% if bell.unread %}: {{ bell.unread }} nuove{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.500 7.500 2.500 7.500h-17S6 15 6 9zM10 20a2.200 2.200 0 0 0 4 0"/></svg>
+                {% if bell.unread %}<b class="bell-count">{{ bell.unread > 99 ? '99+' : bell.unread }}</b>{% endif %}
+            </summary>
+            <div class="bell-panel">
+                <div class="bell-head"><strong>Notifiche</strong>{% if bell.unread %}<span>{{ bell.unread }} {{ bell.unread == 1 ? 'nuova' : 'nuove' }}</span>{% endif %}</div>
+                {% if bell.items %}
+                <ul class="nt-list">
+                    {% for n in bell.items %}
+                    <li class="{{ bell.seenAt is null or n.createdAt > bell.seenAt ? 'new' }}">
+                        {% include 'notification/_icon.html.twig' with {kind: n.kind} only %}
+                        <div class="nt-body">
+                            {% if n.url %}<a href="{{ n.url }}">{{ n.title }}</a>{% else %}<strong>{{ n.title }}</strong>{% endif %}
+                            <span>{% if n.detail %}{{ n.detail }} · {% endif %}{{ n.createdAt|ago }}</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="bell-empty">Nessuna notifica per ora.</p>
+                {% endif %}
+                <a class="bell-all" href="{{ path('app_notifications') }}">Vedi tutte le notifiche</a>
+            </div>
+        </details>
         {% endif %}
         <div class="who">
             <span class="avatar" aria-hidden="true">{{ app.user.name|slice(0, 1)|upper }}</span>
@@ -66,6 +92,20 @@
     </main>
 </div>
 {% endblock %}
+<script>
+(function () {
+    var bell = document.querySelector('details.bell');
+    if (!bell) return;
+    bell.addEventListener('toggle', function () {
+        var count = bell.querySelector('.bell-count');
+        if (!bell.open || !count) return;
+        var body = new URLSearchParams({_token: bell.dataset.token});
+        fetch(bell.dataset.seenUrl, {method: 'POST', body: body, credentials: 'same-origin'}).then(function (r) { if (r.ok) count.remove(); });
+    });
+    document.addEventListener('click', function (e) { if (bell.open && !bell.contains(e.target)) bell.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bell.open) { bell.open = false; bell.querySelector('summary').focus(); } });
+})();
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

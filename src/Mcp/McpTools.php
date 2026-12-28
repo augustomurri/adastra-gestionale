@@ -70,6 +70,12 @@ class McpTools
         $this->appUrl = rtrim($appUrl, '/');
     }
 
+    /** read, write oppure final */
+    public function kind(string $name): string
+    {
+        return $this->registry()[$name][2];
+    }
+
     public function has(string $name): bool
     {
         return isset($this->registry()[$name]);

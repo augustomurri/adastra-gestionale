@@ -30,6 +30,7 @@ class SecurityController extends AbstractController
         \App\Security\PasswordLink $links,
         \Doctrine\ORM\EntityManagerInterface $em,
         \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $hasher,
+        \App\Service\Notifier $notifier,
     ): Response {
         $user = $em->getRepository(\App\Entity\User::class)->find((int) filter_var($request->query->get('u'), FILTER_VALIDATE_INT));
         if (!$links->isValid($request, $user)) {
@@ -45,6 +46,9 @@ class SecurityController extends AbstractController
             } else {
                 $user->setPassword($hasher->hashPassword($user, $new));
                 $em->flush();
+                if ($customer = $user->getCustomer()) {
+                    $notifier->push(\App\Entity\Notification::PASSWORD, $user->getName().' ha scelto la password dal collegamento di invito', $customer->name, $this->generateUrl('app_customer_show', ['id' => $customer->getId()]), $customer, $user->getEmail(), true);
+                }
                 $this->addFlash('success', 'Password salvata: ora puoi accedere.');
 
                 return $this->redirectToRoute('app_login');

@@ -234,6 +234,20 @@ class PortalVaultTest extends WebTestCase
         $this->client->loginUser($this->em->getRepository(User::class)->findOneBy(['email' => 'staff@example.com']));
         $this->client->request('GET', '/');
         self::assertSelectorTextContains('.nav .count', '3');
+        // Campanella: contratto aperto, conferma fallita e tre consultazioni
+        self::assertSelectorTextContains('.bell-count', '5');
+        $panel = $this->client->getCrawler()->filter('.bell-panel')->text();
+        self::assertStringContainsString('Anna Verdi ha visualizzato la password «cPanel sito principale»', $panel);
+        self::assertStringContainsString('ha provato ad aprire la password', $panel);
+        self::assertStringContainsString('ha aperto il contratto', $panel);
+        $bell = $this->client->getCrawler()->filter('details.bell');
+        $this->client->request('POST', $bell->attr('data-seen-url'), ['_token' => $bell->attr('data-token')]);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request('GET', '/notifiche');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.bell-count');
+        self::assertSelectorTextContains('.nt-page', '203.0.113.9');
+        $this->client->request('GET', '/');
         $this->client->request('GET', '/cassaforte');
         self::assertResponseIsSuccessful();
         self::assertCount(3, $this->client->getCrawler()->filter('tr.new-row'));

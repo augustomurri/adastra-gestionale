@@ -27,6 +27,7 @@ class VaultGuard
         private EntityManagerInterface $em,
         private UserPasswordHasherInterface $hasher,
         private \App\Service\AppMailer $mailer,
+        private \App\Service\Notifier $notifier,
     ) {
     }
 
@@ -87,6 +88,15 @@ class VaultGuard
 
         // Avviso allo staff per ogni consultazione fatta da un cliente
         if (!$user->isStaff() && in_array($action, [VaultAccessLog::VIEW, VaultAccessLog::DENIED], true)) {
+            $this->notifier->push(
+                \App\Entity\Notification::VAULT,
+                sprintf('%s ha %s la password «%s»', $user->getName(), $action === VaultAccessLog::VIEW ? 'visualizzato' : 'provato ad aprire', $entry->title),
+                $entry->customer->name.' · '.$entry->category->label(),
+                '/cassaforte',
+                $entry->customer,
+                $user->getEmail(),
+                true,
+            );
             $staff = $this->em->getRepository(User::class)->findBy(['customer' => null, 'active' => true]);
             $this->mailer->send(
                 array_map(fn (User $u) => $u->getEmail(), $staff),

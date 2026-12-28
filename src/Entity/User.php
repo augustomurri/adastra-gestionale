@@ -35,6 +35,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?Customer $customer = null;
 
+    /** Fino a quando questo utente ha già visto gli avvisi della campanella. */
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $notificationsSeenAt = null;
+
     public function getId(): ?int { return $this->id; }
     public function getEmail(): string { return $this->email; }
     public function setEmail(string $email): static { $this->email = mb_strtolower(trim($email)); return $this; }
