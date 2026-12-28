@@ -45,6 +45,8 @@ services:
 
     App\Service\AppMailer:
         arguments:
+            $mailFrom: '%env(MAIL_FROM)%'
+            $dsn: '%env(MAILER_DSN)%'
             $projectDir: '%kernel.project_dir%'
             $appUrl: '%env(APP_URL)%'
 

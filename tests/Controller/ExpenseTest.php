@@ -141,24 +141,8 @@ class ExpenseTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'Trattoria');
         self::assertStringNotContainsString('Aruba', $this->client->getCrawler()->filter('tbody')->text());
 
-        // Esportazioni per il commercialista
-        $this->client->request('GET', '/spese/esporta.csv?dal=2026-01-01&al=2026-12-31');
-        $csv = $this->client->getInternalResponse()->getContent();
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Data;Fornitore', $csv);
-        self::assertStringContainsString('04/11/2026;"Aruba S.p.A.";"Hosting annuale";FT-881;"Hosting e domini";"Masseria Esempio";1000,00;220,00;1220,00;2026-11-04_Aruba-S-p-A_1220,00_', $csv);
-        $this->client->request('GET', '/spese/esporta.zip?dal=2026-01-01&al=2026-12-31');
-        self::assertResponseIsSuccessful();
-        $zip = new \ZipArchive();
-        $archive = tempnam(sys_get_temp_dir(), 'zip');
-        file_put_contents($archive, $this->client->getInternalResponse()->getContent());
-        self::assertTrue($zip->open($archive));
-        $names = [];
-        for ($i = 0; $i < $zip->numFiles; ++$i) {
-            $names[] = $zip->getNameIndex($i);
-        }
-        self::assertContains('spese.csv', $names);
-        self::assertCount(1, preg_grep('#^documenti/2026-11-04_Aruba-S-p-A_1220,00_\d+\.pdf$#', $names));
+        // L'esportazione si fa da Utilità › Esporta documenti: qui non ci sono più pulsanti
+        self::assertStringNotContainsString('esporta', $this->client->getCrawler()->filter('.head')->html());
 
         // Categorie
         $this->client->request('GET', '/impostazioni/categorie-spese');

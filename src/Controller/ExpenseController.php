@@ -11,10 +11,8 @@ use App\Service\Expense\ExpenseReader;
 use App\Util\Money;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/spese')]
@@ -120,63 +118,6 @@ class ExpenseController extends StaffController
         $this->addFlash('success', 'Spesa eliminata.');
 
         return $this->redirectToRoute('app_expenses');
-    }
-
-    /** Elenco per il commercialista: un CSV che Excel apre direttamente. */
-    #[Route('/esporta.csv', name: 'app_expenses_csv')]
-    public function csv(Request $request): Response
-    {
-        $expenses = $this->query($this->filters($request));
-        $response = new StreamedResponse(function () use ($expenses) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Data', 'Fornitore', 'Descrizione', 'N. documento', 'Categoria', 'Cliente', 'Imponibile', 'IVA', 'Totale', 'Documento allegato', 'Note'], ';', '"', '');
-            $n = static fn (string $v) => str_replace('.', ',', $v);
-            foreach ($expenses as $e) {
-                fputcsv($out, [
-                    $e->date->format('d/m/Y'), $e->supplier, $e->description, $e->documentNumber, $e->category?->name, $e->customer?->name,
-                    $n($e->netAmount()), $n($e->vatAmount), $n($e->grossAmount), $this->files->exists($e) ? $this->files->exportName($e) : '', $e->notes,
-                ], ';', '"', '');
-            }
-            fclose($out);
-        });
-        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition('attachment', 'spese_'.$this->label($request).'.csv'));
-
-        return $response;
-    }
-
-    /** Archivio con l'elenco e tutti i documenti delle spese filtrate. */
-    #[Route('/esporta.zip', name: 'app_expenses_zip')]
-    public function zip(Request $request): Response
-    {
-        $expenses = $this->query($this->filters($request));
-        $tmp = tempnam(sys_get_temp_dir(), 'spese');
-        $zip = new \ZipArchive();
-        $zip->open($tmp, \ZipArchive::OVERWRITE);
-        $n = static fn (string $v) => str_replace('.', ',', $v);
-        $rows = [['Data', 'Fornitore', 'Descrizione', 'N. documento', 'Categoria', 'Cliente', 'Imponibile', 'IVA', 'Totale', 'Documento allegato', 'Note']];
-        foreach ($expenses as $e) {
-            $name = '';
-            if ($this->files->exists($e)) {
-                $name = $this->files->exportName($e);
-                $zip->addFile($this->files->path($e), 'documenti/'.$name);
-            }
-            $rows[] = [$e->date->format('d/m/Y'), $e->supplier, $e->description, $e->documentNumber, $e->category?->name, $e->customer?->name, $n($e->netAmount()), $n($e->vatAmount), $n($e->grossAmount), $name, $e->notes];
-        }
-        $mem = fopen('php://temp', 'w+');
-        fwrite($mem, "\xEF\xBB\xBF");
-        foreach ($rows as $row) {
-            fputcsv($mem, $row, ';', '"', '');
-        }
-        rewind($mem);
-        $zip->addFromString('spese.csv', (string) stream_get_contents($mem));
-        $zip->close();
-
-        $response = $this->file($tmp, 'spese_'.$this->label($request).'.zip');
-        $response->deleteFileAfterSend(true);
-
-        return $response;
     }
 
     private function form(Expense $expense, Request $request): Response
@@ -292,12 +233,5 @@ class ExpenseController extends StaffController
         }
 
         return $qb->getQuery()->getResult();
-    }
-
-    private function label(Request $request): string
-    {
-        $f = $this->filters($request);
-
-        return $f['from']->format('Y-m-d').'_'.$f['to']->format('Y-m-d');
     }
 }

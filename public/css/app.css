@@ -124,7 +124,7 @@ table.list tfoot td { font-weight: 700; color: var(--ink); background: #fbfaf8; 
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .filters input[type=search] { width: 340px; max-width: 100%; }
 label, .label { display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
-input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], input[type=date], select, textarea {
+input:not([type]), input[type=text], input[type=tel], input[type=url], input[type=email], input[type=password], input[type=search], input[type=number], input[type=date], select, textarea {
   width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--ink); font: 15px/1.4 var(--font); font-variant-numeric: lining-nums tabular-nums; }
 textarea { resize: vertical; }
 input:disabled, select:disabled { background: var(--bg); color: var(--muted); }
@@ -322,3 +322,7 @@ dialog.ask textarea { min-height: 0; }
 .nt-page li { padding: 14px 20px; }
 .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 18px; color: var(--muted); }
 @media (max-width: 560px) { .bell { position: static; } .bell-panel { right: 12px; top: 54px; } .nt-meta span { display: none; } }
+
+/* Il contenuto della barra superiore finisce dove finiscono le schede della pagina */
+.top { justify-content: flex-start; }
+.top-in { display: flex; align-items: center; justify-content: flex-end; gap: 18px; width: 100%; max-width: 1180px; }

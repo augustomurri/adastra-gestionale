@@ -16,6 +16,8 @@ class AppMailer
         private LoggerInterface $logger,
         private string $projectDir,
         private string $appUrl,
+        private string $mailFrom = '',
+        private string $dsn = '',
     ) {
     }
 
@@ -30,6 +32,14 @@ class AppMailer
         if (!$to || !$company->email) {
             return false;
         }
+        if ($this->dsn === '' || $this->dsn === 'null://null') {
+            // Posta non configurata: meglio dirlo che far credere che l'email sia partita
+            $this->logger->warning('Email non inviata: la posta in uscita non è configurata (MAILER_DSN).', ['subject' => $subject]);
+
+            return false;
+        }
+        // Finché non c'è la casella dell'azienda, si spedisce da quella del server e le risposte vanno all'azienda
+        $from = $from ?: ($this->mailFrom ?: null);
         $email = (new TemplatedEmail())
             ->from(new Address($from ?: $company->email, 'Adastra'))
             ->replyTo($replyTo ?: $company->email)

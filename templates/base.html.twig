@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}Gestionale{% endblock %} · Adastra</title>
     <link rel="icon" href="{{ asset('img/favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=13">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=15">
 </head>
 <body>
 {% block layout %}
@@ -45,7 +45,7 @@
             {% endblock %}
         </nav>
     </aside>
-    <header class="top">
+    <header class="top"><div class="top-in">
         {% if is_granted('ROLE_STAFF') %}
         <a class="top-ai {{ route == 'app_settings_connections' ? 'on' }}" href="{{ path('app_settings_connections') }}" title="Collegamenti AI: usa il gestionale da Claude e ChatGPT">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3l1.700 4.800a3 3 0 0 0 1.800 1.800L18.300 11.300l-4.800 1.700a3 3 0 0 0-1.800 1.800L10 19.600l-1.700-4.800a3 3 0 0 0-1.800-1.800L1.700 11.300l4.800-1.700a3 3 0 0 0 1.800-1.800z"/><path d="M19 2l.7 2a1.500 1.500 0 0 0 .9.9l2 .7-2 .7a1.500 1.500 0 0 0-.9.9l-.7 2-.7-2a1.500 1.500 0 0 0-.9-.9l-2-.7 2-.7a1.500 1.500 0 0 0 .9-.9zM19.500 15l.5 1.500a1.200 1.200 0 0 0 .8.8l1.500.5-1.500.5a1.200 1.200 0 0 0-.8.8l-.5 1.500-.5-1.500a1.200 1.200 0 0 0-.8-.8l-1.500-.5 1.500-.5a1.200 1.200 0 0 0 .8-.8z"/></svg><span>Assistenti AI</span></a>
@@ -81,7 +81,7 @@
             <strong>{{ app.user.name }}</strong>
             {% block who_links %}{% endblock %}<a href="{{ path('app_logout') }}">Esci</a>
         </div>
-    </header>
+    </div></header>
     <main class="main">
         <div class="wrap {% block wrap_class %}{% endblock %}">
             {% for type, messages in app.flashes %}

@@ -41,7 +41,7 @@ PHP 8.4, Symfony 7.4, MariaDB 11.8 (database `adastra`), Twig con CSS e JavaScri
 - **Caricamento** (`/spese`): PDF o foto (JPG, PNG, WebP, massimo 10 MB). I file stanno in `storage/expenses/` (non in git: va inclusa nei backup).
 - **Lettura automatica**: `src/Service/Expense/ExpenseReader.php` invia il documento a Claude (`claude-opus-5-6`, SDK `anthropic-ai/sdk`) e ne ricava fornitore, data, numero, descrizione, totale, IVA e categoria. La spesa resta «da controllare» finché una persona non salva la scheda. Si attiva con `ANTHROPIC_API_KEY` in `.env.local`; senza chiave i campi si compilano a mano. I documenti caricati vengono inviati all'API di Anthropic.
 - **Categorie**: Impostazioni → Categorie spese. **Cliente**: facoltativo su ogni spesa.
-- **Esportazione**: dall'elenco filtrato, CSV per Excel oppure ZIP con l'elenco e tutti i documenti rinominati (data, fornitore, importo).
+- **Esportazione**: da Utilità › Esporta documenti (ZIP con elenco CSV e documenti rinominati per data, fornitore, importo).
 
 ## Server MCP (Claude, ChatGPT)
 
