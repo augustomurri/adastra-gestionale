@@ -23,7 +23,7 @@ class AppMailer
      * @param string|string[] $to
      * @return bool false se l'invio non è riuscito (l'errore finisce nel log, l'operazione in corso non si interrompe)
      */
-    public function send(string|array $to, string $subject, string $template, array $context = []): bool
+    public function send(string|array $to, string $subject, string $template, array $context = [], ?string $from = null, ?string $replyTo = null): bool
     {
         $to = array_values(array_filter((array) $to));
         $company = $this->company->get();
@@ -31,7 +31,8 @@ class AppMailer
             return false;
         }
         $email = (new TemplatedEmail())
-            ->from(new Address($company->email, 'Adastra'))
+            ->from(new Address($from ?: $company->email, 'Adastra'))
+            ->replyTo($replyTo ?: $company->email)
             ->to(...$to)
             ->subject($subject)
             ->htmlTemplate('email/'.$template.'.html.twig')
